@@ -163,6 +163,31 @@ class ProxyTests(unittest.TestCase):
         self.call(dict(input="いつもの話だよ。"))
         self.assertNotIn("instructions", self.backend.payload)
 
+    def test_whisper_follows_successful_moves_per_session(self):
+        self.addCleanup(setattr, self.proxy, "acting", False)
+        self.proxy.acting = True
+        line = "うん、そっちに行くね。聞こえるよ。"
+
+        def say(request, session="a", **fields):
+            response = self.call(dict(input=line, sasayaki_request=request, **fields),
+                                 **{"X-Sasayaki-Session": session})
+            self.assertEqual(self.backend.payload["input"], line)
+            self.assertNotIn("sasayaki_request", self.backend.payload)
+            return response[0], self.backend.payload.get("instructions", "")
+
+        self.assertIn("近づくにつれて", say("左耳に来て")[1])
+        self.assertEqual(say("続けて", "b"), (200, ""))
+        self.assertIn("囁", say("続けて")[1])
+        self.assertEqual(say("続けて", instructions="はっきり"), (200, "はっきり"))
+        self.backend.status = 422
+        self.assertEqual(say("普通の声で")[0], 422)
+        self.backend.status = 200
+        self.assertIn("囁", say("続けて")[1])
+        self.assertEqual(say("少し離れて"), (200, ""))
+        self.assertEqual(say("続けて"), (200, ""))
+        self.proxy.acting = False
+        self.assertEqual(say("左耳に来て"), (200, ""))
+
     def test_sessions(self):
         for key, query, side in [("a","左耳に来て",0), ("b","右耳に来て",1), ("a","続きは",0)]:
             status, _, data = self.call(dict(input="うん", sasayaki_request=query),

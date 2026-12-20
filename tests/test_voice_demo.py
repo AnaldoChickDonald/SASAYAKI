@@ -8,7 +8,7 @@ import numpy as np
 import soundfile as sf
 
 from sasayaki import Scene
-from sasayaki.gesture import acting_instruction, gesture_for
+from sasayaki.gesture import gesture_for
 
 
 FOLDER = Path(__file__).resolve().parents[1] / "demo" / "voices"
@@ -21,7 +21,7 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in rows], ["secret", "shy", "sleep", "joy"])
         filenames = set()
         for row in rows:
-            self.assertEqual(acting_instruction(row["line"]), row["style"])
+            self.assertEqual(Scene(motion="active").delivery(row["line"]), row["style"])
             self.assertEqual(gesture_for("", row["line"]), row["cue"])
             clips = []
             for mode, track in zip(("irodori", "standard", "emotion"), row["tracks"], strict=True):

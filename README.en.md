@@ -50,6 +50,8 @@ In a second terminal run `sasayaki-mode` to check the active mode or `sasayaki-m
 
 The default front position supports automatic text gestures. Use `--position left-ear` to start at the ear. Listener commands require the optional JSON field `sasayaki_request`, consumed locally. Use `X-Sasayaki-Session` to separate conversations (64 most recent sessions, one shared default). The proxy forwards Authorization to the configured local server. Check `/health` for the proxy and `/v1/models` for the upstream. See Server-Timing for synthesis and processing times.
 
+Emotion now previews the destination before synthesis. Longer approaches to an ear suggest a transition from speech to a breathy whisper. Short replies at the ear favor a quiet voice. Explicit instructions win. Pass `普通の声で` in `sasayaki_request` to suspend automatic whispering in the session and `また囁いて` to resume. The synthesizer controls the timing within a single take, so exact synchronization is not guaranteed.
+
 ### Movement independent of voice mode
 
 Use `--motion subtle`, `normal` (default), `active` or `off` at launch. Run `sasayaki-mode --motion active` to change only movement on a running proxy. Small forward and backward gestures use 60%, 100% or 140% of the default excursion with at least 4, 2 or 1 intervening replies respectively. A cue is still required. Confidential asides use the same ear placement at all three levels. Off disables spontaneous gestures but allows listener positioning.

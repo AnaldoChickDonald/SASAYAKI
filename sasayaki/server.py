@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from .core import POSITIONS, Scene
 from .tts import binaural_tts
-from .gesture import acting_instruction, motion_name, validate_gesture
+from .gesture import motion_name, validate_gesture
 from .mode import add_mode_options, mode_name
 
 
@@ -53,13 +53,11 @@ class Server(ThreadingHTTPServer):
         with self.settings_lock:
             return self.acting, self.motion
 
-    def scene(self, key):
-        if key not in self.sessions:
-            if len(self.sessions) >= 64:
-                self.sessions.popitem(last=False)
-            self.sessions[key] = Scene(**self.options)
+    def remember(self, key, scene):
+        if key not in self.sessions and len(self.sessions) >= 64:
+            self.sessions.popitem(last=False)
+        self.sessions[key] = scene
         self.sessions.move_to_end(key)
-        return self.sessions[key]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,16 +153,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(400, "Only complete WAV responses are supported")
             payload["response_format"] = "wav"
             acting, motion = self.server.settings()
-            if acting and not payload.get("instructions"):
-                instruction = acting_instruction(text)
-                if instruction:
-                    payload["instructions"] = instruction
-            body = json.dumps(payload, allow_nan=False).encode()
         except (ValueError, OSError, RecursionError):
             return self.fail(400, "Invalid speech request")
 
-        # Keep replies ordered for the single local synthesizer.
+        # Plan delivery only after the previous position has been committed.
         with self.server.lock:
+            scene = self.server.sessions.get(key) or Scene(**self.server.options)
+            scene.motion = motion
+            if acting and not payload.get("instructions"):
+                instruction = scene.delivery(text, request=request, gesture=gesture)
+                if instruction:
+                    payload["instructions"] = instruction
+            try:
+                body = json.dumps(payload, allow_nan=False).encode()
+            except (ValueError, TypeError, RecursionError):
+                return self.fail(400, "Invalid speech request")
             start = perf_counter()
             try:
                 status, data = self.upstream(body)
@@ -175,13 +178,12 @@ class Handler(BaseHTTPRequestHandler):
             if status != 200:
                 return self.fail(status, "Speech server rejected the request")
             ready = perf_counter()
-            scene = self.server.scene(key)
-            scene.motion = motion
             try:
                 out = binaural_tts(lambda _: data, scene=scene)(
                     text, request=request, sasayaki_gesture=gesture)
             except (ValueError, RuntimeError, OSError, EOFError):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
+            self.server.remember(key, scene)
             done = perf_counter()
         timing = (f"tts;dur={(ready-start)*1000:.3f}, "
                   f"sasayaki;dur={(done-ready)*1000:.3f}")

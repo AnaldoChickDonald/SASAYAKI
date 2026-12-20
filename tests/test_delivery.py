@@ -86,6 +86,58 @@ class DeliveryTests(unittest.TestCase):
         self.assertIn("耳打ち", acting_instruction("ふたりだけの秘密。"))
         self.assertEqual(acting_instruction("すごく嬉しいわけじゃない。"), "")
 
+    def test_approach_delivery_and_normal_voice(self):
+        line = "うん、もう少し近くに行くね。今日は、ゆっくり休んでね。"
+        for side in ("左", "右"):
+            scene = Scene()
+            request = side + "耳に来て"
+            self.assertIn("近づくにつれて", scene.delivery(line, request=request))
+            self.assertEqual(scene.position, "front")
+            scene.render(self.x, request=request, reply=line)
+            self.assertIn("囁", scene.delivery("うん。"))
+            self.assertFalse(scene.delivery("うん。", request="少し離れて"))
+            self.assertFalse(scene.delivery("内緒だよ。", request="少し離れて"))
+            self.assertFalse(scene.delivery("うん。", request="囁いてほしくない"))
+            self.assertIn("囁", scene.delivery("うん。", request="そのまま"))
+            scene.render(self.x, request="普通の声で話して", commit=False)
+            self.assertIn("囁", scene.delivery("うん。"))
+            scene.commit()
+            self.assertFalse(scene.delivery("内緒だよ。"))
+            self.assertFalse(scene.delivery("うん。"))
+            self.assertIn("囁", scene.delivery("うん。", request="そっと囁いて"))
+            self.assertFalse(scene.delivery("うん。", request="囁かないで"))
+
+    def test_proximity_safeguards(self):
+        line = "今日は、ゆっくり休んでね。"
+        scene = Scene()
+        self.assertIn("小声", scene.delivery(line, request="もう少し近づいて"))
+        self.assertIn("小声", scene.delivery(line, gesture="lean_in"))
+        self.assertIn("近づくにつれて", scene.delivery(line, gesture="secret"))
+        self.assertFalse(scene.delivery(line, gesture="secret", request="動かないで"))
+        self.assertFalse(scene.delivery(line, request="離れて左側で話して"))
+        self.assertFalse(scene.delivery("音声テストを始めるよ。", request="左耳に来て"))
+        self.assertIn("囁", scene.delivery("うん。", request="そのまま囁いて"))
+        self.assertFalse(scene.delivery("「ここだけの話」", request="左耳に来て"))
+        self.assertFalse(scene.delivery("<whisper>もういいよ。</whisper>", request="右耳に来て"))
+        self.assertFalse(Scene(motion="off").delivery(line, gesture="secret"))
+        self.assertFalse(Scene("left-side").delivery(line, gesture="secret"))
+
+    def test_position_and_instructions_stay_separate(self):
+        calls = []
+
+        def synth(text, instructions=None):
+            calls.append((text, instructions))
+            return self.x, 48000
+
+        speak = binaural_tts(synth, acting=True)
+        line = "今日は、ゆっくり休んでね。"
+        speak(line, request="左耳に来て")
+        self.assertEqual(calls, [(line, Scene().delivery(line, request="左耳に来て"))])
+        speak(line, "普通に", request="右耳に来て")
+        self.assertEqual(calls[-1], (line, "普通に"))
+        speak(line, request="離れて左側で話して")
+        self.assertEqual(calls[-1], (line, None))
+
     def test_python_adapter(self):
         calls = []
 

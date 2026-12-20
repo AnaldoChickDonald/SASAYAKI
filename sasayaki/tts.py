@@ -7,7 +7,7 @@ import numpy as np
 import soundfile as sf
 
 from .core import RATE, Scene
-from .gesture import acting_instruction, validate_gesture
+from .gesture import validate_gesture
 
 
 def binaural_tts(synthesize, *, scene=None, acting=False):
@@ -24,7 +24,7 @@ def binaural_tts(synthesize, *, scene=None, acting=False):
     def speak(text, *args, request="", sasayaki_gesture="auto", **kwargs):
         validate_gesture(sasayaki_gesture)
         if acting and not kwargs.get("instructions"):
-            instruction = acting_instruction(text)
+            instruction = scene.delivery(text, request=request, gesture=sasayaki_gesture)
             if instruction:
                 bound = signature(synthesize).bind_partial(text, *args) if args else None
                 if bound is None or "instructions" not in bound.arguments:

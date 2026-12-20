@@ -114,6 +114,56 @@ def acting_instruction(reply):
     return ""
 
 
+_APPROACH = "最初は優しい話し声。耳元に近づくにつれて声をひそめ、最後は息まじりの柔らかな囁き声になる。"
+_NEAR = "少し近くから、優しく息まじりで温かく、柔らかな小声で話している。"
+_EAR = "耳元ですぐそばの相手に、優しく吐息だけで囁く。最初から最後まで、声帯を鳴らさない小さなひそひそ声。"
+_NORMAL_VOICE = re.compile(
+    r"(?:普通|普段|いつも|通常|元)の(?:声|話し方)|声を戻して|"
+    r"(?:囁|ささや)(?:かない|くな|かなく|いてほしくない|くの(?:は|を)?やめ|き(?:声)?(?:は|を)?(?:なし|無し|やめ|止め|禁止|不要|オフ))|"
+    r"(?:小声|ひそひそ声|ウィスパー)(?:は|を)?(?:なし|やめ|いらない)|大きな声で")
+_WHISPER = re.compile(r"(?:囁いて|ささやいて|(?:囁き|ささやき)声で|小声で話して)")
+
+
+def _wants_whisper(request):
+    line = _QUOTES.sub("", request).replace("そのまま", "")
+    return _WHISPER.search(line) and not blocks_gesture(line)
+
+
+def whisper_preference(request, previous):
+    """A listener's request to stop whispering survives until they ask again."""
+    line = _QUOTES.sub("", request)
+    if _NORMAL_VOICE.search(line):
+        return False
+    if _wants_whisper(line):
+        return True
+    return previous
+
+
+def spatial_instruction(reply, request, start, end, cue, allow_whisper):
+    """Choose a delivery before synthesis, without changing the spoken text."""
+    base = acting_instruction(reply)
+    if not allow_whisper or _NORMAL_VOICE.search(reply):
+        return "" if is_secret(reply) else base
+    asked = _wants_whisper(request)
+    if _ambiguous(reply) or re.search(r"音声テスト|マイクテスト|音量確認|聞こえない", reply):
+        return base
+    if not asked and blocks_gesture(request.replace("そのまま", "")):
+        return "" if is_secret(reply) else base
+    if not asked and start.endswith("-ear") and not end.endswith("-ear"):
+        return "" if is_secret(reply) else base
+    if end.endswith("-ear"):
+        if start != end and len(reply.strip()) >= 9:
+            return _APPROACH
+        if asked or start != end or is_secret(reply) or not base:
+            return _EAR
+        return base + "耳元で、優しく小さな声で。"
+    if asked:
+        return _EAR
+    if (start != end and (end == "near" or end.endswith("-close"))) or cue == "lean_in":
+        return base or _NEAR
+    return base
+
+
 def blocks_gesture(request):
     return _DENIED.search(request) or re.search(r"そのまま|ないで|やめて|嫌だ", request)
 

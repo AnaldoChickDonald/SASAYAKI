@@ -7,7 +7,7 @@ import soxr
 
 from .dsp import RATE, _convolve, _filters
 from .gesture import (MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
-                      motion_name, validate_gesture)
+                      motion_name, spatial_instruction, validate_gesture, whisper_preference)
 from .position import placement, travel_route
 
 # Azimuth clockwise from the listener, proximity, room contribution.
@@ -141,6 +141,7 @@ class Scene:
         self.motion = motion
         self._turns_since = None
         self._still = False
+        self._allow_whisper = True
         self._pending = None
 
     @property
@@ -167,14 +168,8 @@ class Scene:
             return side+("-close" if self.position.endswith("-side") else "-ear")
         return "near" if move.kind == "near" else "far"
 
-    def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
-               seconds=None, commit=True, gesture="auto"):
-        """Use commit=False to preview. Call commit() after successful playback."""
+    def _plan(self, request, reply, to, gesture, duration):
         target = self.resolve(request) if to is None else to
-        route = via or travel_route(request) or "front"
-        self._pending = None
-        if not 8000 <= rate <= 192000:
-            raise ValueError("Supported input rates: 8000–192000 Hz")
         still = hold_position(request, self._still)
         hint = validate_gesture(gesture)
         profile = MOTIONS[self.motion]
@@ -194,18 +189,36 @@ class Scene:
             visiting = False
         elif free and (reply or hint != "auto") and self.position == "front":
             cue = gesture_for(request, reply) if hint == "auto" else hint
-            if cue == "secret" and len(samples) >= .45 * rate:
+            if cue == "secret" and duration >= .45:
                 destination = self._secret_side + "-ear"
                 visiting = True
                 gesture = cue
-            elif (cue != "secret" and len(samples) >= .9 * rate
+            elif (cue != "secret" and duration >= .9
                   and (self._turns_since is None or self._turns_since >= profile.rest)):
                 gesture = cue
+        return target, still, gesture, destination, visiting
+
+    def delivery(self, reply, *, request="", gesture="auto"):
+        """Preview the intention. Actual duration gates are applied after synthesis."""
+        _, _, cue, end, _ = self._plan(request, reply, None, gesture, math.inf)
+        allow = whisper_preference(request, self._allow_whisper)
+        return spatial_instruction(reply, request, self.position, end, cue, allow)
+
+    def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
+               seconds=None, commit=True, gesture="auto"):
+        """Use commit=False to preview. Call commit() after successful playback."""
+        route = via or travel_route(request) or "front"
+        self._pending = None
+        if not 8000 <= rate <= 192000:
+            raise ValueError("Supported input rates: 8000–192000 Hz")
+        plan = self._plan(request, reply, to, gesture, len(samples) / rate)
+        target, still, gesture, destination, visiting = plan
+        profile = MOTIONS[self.motion]
         if destination != target and seconds is None:
             seconds = min(1.05, .65 * len(samples) / rate)
         pulse = {"lean_in": .18, "ease_back": -.14}.get(gesture, 0.) * profile.scale
         y = _render(samples, rate, self.position, destination, route, seconds, self.hrir, pulse)
-        self._pending = (target, still, gesture, destination, visiting)
+        self._pending = (*plan, whisper_preference(request, self._allow_whisper))
         if commit:
             self.commit()
         return y
@@ -215,7 +228,8 @@ class Scene:
         if target is not None and target not in POSES:
             raise ValueError("Unknown position")
         if self._pending and (target is None or self._pending[0] == target):
-            _, self._still, self.last_gesture, target, self._visiting = self._pending
+            (_, self._still, self.last_gesture, target, self._visiting,
+             self._allow_whisper) = self._pending
             # Count completed replies so a change of profile takes effect immediately.
             if self.last_gesture:
                 self._turns_since = 0
