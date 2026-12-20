@@ -164,6 +164,31 @@ def spatial_instruction(reply, request, start, end, cue, allow_whisper):
     return base
 
 
+
+# A lighter inflection only on the immediately following acknowledgement.
+_AFTERGLOW = {
+    "shy": "少しはにかんだ笑みを残して、自然に話す。",
+    "happy": "明るい笑みを少し残し、穏やかに話す。",
+    "sleepy": "やわらかな息づかいで、ゆったり話す。",
+    "care": "相手に寄り添うように、そっと話す。",
+    "serious": "落ち着いた声で短く答える。",
+}
+_ACK = re.compile(r"(?:うん+|そうだね|ありがとう|ほんとに|私も|もちろん|そうだよ|ええ|はい|どういたしまして|だね|よかった|そっか|こちらこそ)(?:ね|よ|ございます)?[。…！!ー〜\s]*")
+
+
+def next_tone(instruction):
+    for key, soft in _AFTERGLOW.items():
+        if instruction == _DELIVERY[key] or (key in _EXPRESSIVE and instruction == _EXPRESSIVE[key][1]):
+            return soft
+    return ""
+
+
+def follow_up(reply, request):
+    return (_ACK.fullmatch(reply.strip()) and len(request) <= 30
+            and not (_CHANGE.search(request) or _ambiguous(request)
+                     or blocks_gesture(request) or _NORMAL_VOICE.search(request)))
+
+
 def blocks_gesture(request):
     return _DENIED.search(request) or re.search(r"そのまま|ないで|やめて|嫌だ", request)
 

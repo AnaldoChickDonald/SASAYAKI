@@ -1,5 +1,6 @@
 """SASAYAKI portable launcher. No admin rights or system audio changes."""
 from dataclasses import replace
+import ctypes
 import os
 from pathlib import Path
 from queue import Queue
@@ -106,12 +107,58 @@ class App:
         self.connect.pack(side="left")
         self.undo = button(row, "元の接続先に戻す…", self.reset)
         self.undo.pack(side="right")
+        third = panel("3    試聴  ·  Irodori の既定の声")
+        row = tk.Frame(third, bg="white")
+        row.pack(fill="x", pady=4)
+        self.preset = tk.StringVar(value="内緒話")
+        ttk.Combobox(row, textvariable=self.preset, values=("左耳", "右耳", "内緒話"),
+                     width=10, state="readonly").pack(side="left")
+        self.listen = button(row, "試聴", self.preview, True)
+        self.listen.pack(side="left", padx=8)
+        button(row, "停止", self.silence).pack(side="left")
+        label(row, "小さめの音量で再生します").pack(side="right")
+        self.delivery = label(third, "")
+        self.delivery.pack(anchor="w")
+        self.sound = None
+        self.monitor()
         self.status = tk.Label(root, bg=BG, fg=MUTED, font=("Yu Gothic UI", 10),
                                justify="left", anchor="nw", height=3, width=65, wraplength=560)
         self.status.pack(fill="x", padx=24, pady=(0, 8))
         self.refresh()
         if auto:
             root.after(80, self.initial)
+
+    def monitor(self):
+        server = self.relay.server
+        labels = {"waiting": "合成待ち", "standard": "Standard · 声の変更なし",
+                  "caller": "会話アプリの演技指示を優先", "neutral": "Emotion · 演技指示なし",
+                  "approach": "Emotion · 話し声から囁きへ", "whisper": "Emotion · 耳元の囁き",
+                  "soft": "Emotion · 柔らかな小声", "emotion": "Emotion · 感情表現",
+                  "carry": "Emotion · 前の感情の余韻"}
+        self.delivery.configure(text="直近の合成指示    " + (labels[server.last_delivery] if server else "中継停止中"))
+        self.root.after(400, self.monitor)
+
+    def silence(self):
+        if self.sound is not None:
+            ctypes.windll.winmm.PlaySoundW(None, None, 0)
+            self.sound = None
+
+    def preview(self):
+        if self.relay.server.settings() != (self.mode.get() == "Emotion", MOVES[self.motion.get()]):
+            self.note("先に「設定を適用」を押してください。")
+            return
+        self.silence()
+        preset = self.preset.get()
+
+        def play(wav):
+            self.sound = ctypes.create_string_buffer(wav)
+            if not ctypes.windll.winmm.PlaySoundW(ctypes.cast(self.sound, ctypes.c_void_p), None, 7):
+                self.sound = None
+                raise ValueError("再生できません。Windows の音声出力を確認してください。")
+            self.note(preset + " の試聴を開始しました。会話中の位置や感情には影響しません。")
+
+        self.run(lambda: self.relay.preview(preset), play)
+        self.note("試聴音声を合成しています…")
 
     def initial(self):
         if self.saved.enabled:
@@ -146,6 +193,7 @@ class App:
         if not active or self.saved.config:
             self.connect.configure(state="disabled")
         if not active:
+            self.listen.configure(state="disabled")
             self.copy.configure(state="disabled")
         if not self.saved.enabled:
             self.undo.configure(state="disabled")
@@ -257,17 +305,19 @@ class App:
                     return
             else:
                 return
+        self.silence()
         self.relay.stop()
         self.refresh()
         self.note("中継を停止しました。元の音声合成先をご利用ください。\n" + p.original)
 
     def close(self):
         if self.busy:
-            self.note("診断が終わってから閉じてください。")
+            self.note("処理が終わってから閉じてください。")
             return
         if self.saved.enabled and not messagebox.askokcancel(
                 "SASAYAKI を終了", "終了すると中継が止まります。次回はこのアプリを開くと再接続します。\n直接 Irodori を使うには、先に「元の接続先に戻す」を選んでください。"):
             return
+        self.silence()
         self.relay.stop()
         self.root.destroy()
 

@@ -160,6 +160,7 @@ class ProxyTests(unittest.TestCase):
         self.assertNotIn("聞き手の発言", str(self.backend.payload))
         self.call(dict(input="内緒だよ。", instructions="既存の指示"))
         self.assertEqual(self.backend.payload["instructions"], "既存の指示")
+        self.assertEqual(self.proxy.last_delivery, "caller")
         self.call(dict(input="いつもの話だよ。"))
         self.assertNotIn("instructions", self.backend.payload)
 

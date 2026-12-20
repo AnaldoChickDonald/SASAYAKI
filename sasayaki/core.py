@@ -1,12 +1,15 @@
 """One moving sound source, one stateful session per conversation."""
 from pathlib import Path
+from time import monotonic
+
 import math
 
 import numpy as np
 import soxr
 
 from .dsp import RATE, _convolve, _filters
-from .gesture import (MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
+from .timing import quiet_onset
+from .gesture import (_APPROACH, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
                       motion_name, spatial_instruction, validate_gesture, whisper_preference)
 from .position import placement, travel_route
 
@@ -71,7 +74,7 @@ def _trajectory(start, target, via):
     return a, b, near, dest, room, mix, route
 
 
-def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.):
+def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0., comfort=False):
     a, b, near, dest, room, mix, route = _trajectory(start, target, via)
     duration = _duration(size, voiced_end, seconds)
     for offset in range(0, size, BLOCK):
@@ -92,6 +95,10 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.)
             proximity += pulse * np.sin(np.pi * phase)**2
         standing = room+(mix-room)*u if room or mix else None
         y = _convolve(x, angle, proximity, bank=bank, standing=standing, route=route)[PAD:PAD+n]
+        if comfort and (near > .5 or dest > .5):
+            # Both channels share the same envelope to preserve localization.
+            close = np.clip((proximity[PAD:PAD+n] - .5) / .4, 0., 1.)
+            y *= (1. - .22 * close**2 * (3. - 2.*close))[:, None]
         # Linked soft ceiling. Don't normalize each block or each ear separately.
         peak = np.max(abs(y), axis=1)
         hot = peak > .84
@@ -110,7 +117,7 @@ def render(samples, rate=RATE, *, position="front", to=None, via="front",
     return _render(samples, rate, position, to, via, seconds, hrir, 0.)
 
 
-def _render(samples, rate, position, to, via, seconds, hrir, pulse):
+def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=False):
     x = _mono(samples)
     if not 8000 <= rate <= 192000:
         raise ValueError("Supported input rates: 8000–192000 Hz")
@@ -119,7 +126,7 @@ def _render(samples, rate, position, to, via, seconds, hrir, pulse):
     if not len(x):
         raise ValueError("Clip too short")
     chunks = _blocks(lambda a,b: x[a:b], len(x), _last_voice(x), position,
-                     position if to is None else to, via, seconds, _bank(hrir), pulse)
+                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort)
     return np.concatenate(list(chunks))
 
 
@@ -142,6 +149,9 @@ class Scene:
         self._turns_since = None
         self._still = False
         self._allow_whisper = True
+        self._tone = ""
+        self._until = 0.
+        self.last_arrival = None
         self._pending = None
 
     @property
@@ -202,10 +212,14 @@ class Scene:
         """Preview the intention. Actual duration gates are applied after synthesis."""
         _, _, cue, end, _ = self._plan(request, reply, None, gesture, math.inf)
         allow = whisper_preference(request, self._allow_whisper)
-        return spatial_instruction(reply, request, self.position, end, cue, allow)
+        primary = spatial_instruction(reply, request, self.position, end, cue, allow)
+        if (not primary and self._tone and monotonic() < self._until
+                and end == self.position and follow_up(reply, request)):
+            return self._tone
+        return primary
 
     def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
-               seconds=None, commit=True, gesture="auto"):
+               seconds=None, commit=True, gesture="auto", delivery="", comfort=False):
         """Use commit=False to preview. Call commit() after successful playback."""
         route = via or travel_route(request) or "front"
         self._pending = None
@@ -214,11 +228,17 @@ class Scene:
         plan = self._plan(request, reply, to, gesture, len(samples) / rate)
         target, still, gesture, destination, visiting = plan
         profile = MOTIONS[self.motion]
+        arrival = None
+        if (seconds is None and delivery == _APPROACH and destination.endswith("-ear")
+                and destination != self.position):
+            arrival = quiet_onset(samples, rate)
+            seconds = arrival
         if destination != target and seconds is None:
             seconds = min(1.05, .65 * len(samples) / rate)
         pulse = {"lean_in": .18, "ease_back": -.14}.get(gesture, 0.) * profile.scale
-        y = _render(samples, rate, self.position, destination, route, seconds, self.hrir, pulse)
-        self._pending = (*plan, whisper_preference(request, self._allow_whisper))
+        y = _render(samples, rate, self.position, destination, route, seconds, self.hrir, pulse, comfort)
+        self._pending = (*plan, whisper_preference(request, self._allow_whisper),
+                         next_tone(delivery), arrival)
         if commit:
             self.commit()
         return y
@@ -229,7 +249,8 @@ class Scene:
             raise ValueError("Unknown position")
         if self._pending and (target is None or self._pending[0] == target):
             (_, self._still, self.last_gesture, target, self._visiting,
-             self._allow_whisper) = self._pending
+             self._allow_whisper, self._tone, self.last_arrival) = self._pending
+            self._until = monotonic() + 30
             # Count completed replies so a change of profile takes effect immediately.
             if self.last_gesture:
                 self._turns_since = 0
@@ -239,6 +260,8 @@ class Scene:
             raise ValueError("No preview to commit")
         else:
             self.last_gesture = ""
+            self._tone = ""
+            self.last_arrival = None
             self._visiting = False
         self._pending = None
         self.position = target

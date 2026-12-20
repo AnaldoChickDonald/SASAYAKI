@@ -231,6 +231,28 @@ class Relay:
             self.stop()
             raise
 
+    def preview(self, preset):
+        server = self.server
+        model = get_json(server.backend, "/v1/models")["data"][0]
+        voice = (model.get("defaults") or {}).get("voice") or "none"
+        line = ("ここだけの話、実はね、君の分も取ってあるんだ。" if preset == "内緒話"
+                else "うん、もう少し近くに行くね。今日は、ゆっくり休んでね。")
+        body = dict(input=line, model=model["id"], voice=voice, response_format="wav",
+                    sasayaki_request={"左耳": "左耳に来て", "右耳": "右耳に来て", "内緒話": ""}[preset])
+        conn = HTTPConnection("127.0.0.1", server.server_port, timeout=45)
+        try:
+            conn.request("POST", "/v1/audio/speech", json.dumps(body),
+                         {"Content-Type": "application/json", "X-Sasayaki-Preview": "1"})
+            response = conn.getresponse()
+            if response.status != 200:
+                raise ValueError("試聴できません。Irodori のモデルと既定の話者を確認してください。")
+            audio, rate = sf.read(BytesIO(response.read()), dtype="float32")
+        finally:
+            conn.close()
+        out = BytesIO()
+        sf.write(out, audio * .25, rate, format="WAV", subtype="PCM_16")
+        return out.getvalue()
+
     def stop(self):
         if self.server is not None:
             self.server.shutdown()

@@ -10,9 +10,22 @@ from time import perf_counter
 from urllib.parse import urlsplit
 
 from .core import POSITIONS, Scene
-from .tts import binaural_tts
+from .tts import render_result
+from .gesture import _APPROACH, _EAR, _NEAR, _AFTERGLOW
 from .gesture import motion_name, validate_gesture
 from .mode import add_mode_options, mode_name
+
+
+def delivery_status(instruction):
+    if instruction == _APPROACH:
+        return "approach"
+    if instruction == _EAR:
+        return "whisper"
+    if instruction == _NEAR:
+        return "soft"
+    if instruction in _AFTERGLOW.values():
+        return "carry"
+    return "emotion"
 
 
 class Server(ThreadingHTTPServer):
@@ -35,6 +48,7 @@ class Server(ThreadingHTTPServer):
         self.settings_lock = Lock()
         self.options = dict(position=position, secret_side=secret_side)
         self.sessions = OrderedDict()
+        self.last_delivery = "waiting"
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -102,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         acting, motion = self.server.settings()
         mode = "Emotion" if acting else "Standard"
         self.send(200, json.dumps(dict(status="ok", service="sasayaki",
-                                       mode=mode, motion=motion)).encode())
+                                       mode=mode, motion=motion, delivery=self.server.last_delivery)).encode())
 
     def do_GET(self):
         if not self.allowed():
@@ -158,12 +172,16 @@ class Handler(BaseHTTPRequestHandler):
 
         # Plan delivery only after the previous position has been committed.
         with self.server.lock:
-            scene = self.server.sessions.get(key) or Scene(**self.server.options)
+            preview = self.headers.get("X-Sasayaki-Preview") == "1"
+            scene = (None if preview else self.server.sessions.get(key)) or Scene(**self.server.options)
+            instruction = ""
+            result = "caller" if payload.get("instructions") else ("neutral" if acting else "standard")
             scene.motion = motion
             if acting and not payload.get("instructions"):
                 instruction = scene.delivery(text, request=request, gesture=gesture)
                 if instruction:
                     payload["instructions"] = instruction
+                    result = delivery_status(instruction)
             try:
                 body = json.dumps(payload, allow_nan=False).encode()
             except (ValueError, TypeError, RecursionError):
@@ -179,11 +197,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(status, "Speech server rejected the request")
             ready = perf_counter()
             try:
-                out = binaural_tts(lambda _: data, scene=scene)(
-                    text, request=request, sasayaki_gesture=gesture)
+                out = render_result(data, scene, text, request, gesture, instruction)
             except (ValueError, RuntimeError, OSError, EOFError):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
-            self.server.remember(key, scene)
+            if not preview:
+                self.server.remember(key, scene)
+            self.server.last_delivery = result
             done = perf_counter()
         timing = (f"tts;dur={(ready-start)*1000:.3f}, "
                   f"sasayaki;dur={(done-ready)*1000:.3f}")

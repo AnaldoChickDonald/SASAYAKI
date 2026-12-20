@@ -38,11 +38,11 @@ class VoiceTests(unittest.TestCase):
                 clips.append(x)
             raw, standard, emotion = clips
             scene = Scene(motion="active")
-            reference = scene.render(raw, reply=row["line"])
+            reference = scene.render(raw, reply=row["line"], comfort=True)
             np.testing.assert_allclose(standard, reference, atol=1.3e-7)
             self.assertFalse(np.array_equal(standard, emotion))
             if row["id"] == "secret":
                 for x in (standard, emotion):
-                    levels = np.mean(abs(x[50400:]), axis=0)
+                    levels = np.mean(abs(x[round(rate*row["arrival"]):]), axis=0)
                     self.assertGreater(levels[0], 4*levels[1])
         self.assertEqual({p.name for p in FOLDER.glob("*.wav")}, filenames)

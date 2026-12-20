@@ -23,33 +23,38 @@ def binaural_tts(synthesize, *, scene=None, acting=False):
     @wraps(synthesize)
     def speak(text, *args, request="", sasayaki_gesture="auto", **kwargs):
         validate_gesture(sasayaki_gesture)
+        applied = ""
         if acting and not kwargs.get("instructions"):
             instruction = scene.delivery(text, request=request, gesture=sasayaki_gesture)
             if instruction:
                 bound = signature(synthesize).bind_partial(text, *args) if args else None
                 if bound is None or "instructions" not in bound.arguments:
-                    kwargs["instructions"] = instruction
+                    applied = kwargs["instructions"] = instruction
         result = synthesize(text, *args, **kwargs)
-        wav = isinstance(result, (bytes, bytearray))
-        if wav:
-            with sf.SoundFile(BytesIO(result)) as src:
-                if src.format not in ("WAV", "WAVEX", "RF64"):
-                    raise ValueError("Expected WAV bytes")
-                audio, rate = src.read(dtype="float32"), src.samplerate
-        else:
-            audio, rate = result
-            audio = np.asarray(audio)
-            if audio.dtype == np.int16:
-                audio = audio.astype("float32") / 32768
-        y = scene.render(audio, rate, request=request, reply=text, commit=False,
-                         gesture=sasayaki_gesture)
-        if wav:
-            out = BytesIO()
-            sf.write(out, y, RATE, format="WAV", subtype="PCM_24")
-            output = out.getvalue()
-        else:
-            output = y, RATE
-        scene.commit()
-        return output
+        return render_result(result, scene, text, request, sasayaki_gesture, applied)
 
     return speak
+
+
+def render_result(result, scene, text, request, sasayaki_gesture, applied):
+    wav = isinstance(result, (bytes, bytearray))
+    if wav:
+        with sf.SoundFile(BytesIO(result)) as src:
+            if src.format not in ("WAV", "WAVEX", "RF64"):
+                raise ValueError("Expected WAV bytes")
+            audio, rate = src.read(dtype="float32"), src.samplerate
+    else:
+        audio, rate = result
+        audio = np.asarray(audio)
+        if audio.dtype == np.int16:
+            audio = audio.astype("float32") / 32768
+    y = scene.render(audio, rate, request=request, reply=text, commit=False,
+                     gesture=sasayaki_gesture, delivery=applied, comfort=True)
+    if wav:
+        out = BytesIO()
+        sf.write(out, y, RATE, format="WAV", subtype="PCM_24")
+        output = out.getvalue()
+    else:
+        output = y, RATE
+    scene.commit()
+    return output
