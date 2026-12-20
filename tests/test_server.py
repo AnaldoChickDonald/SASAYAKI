@@ -93,6 +93,26 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual(self.call(req, **headers)[0], 200)
         self.assertNotIn("instructions", self.backend.payload)
 
+    def test_trial_character(self):
+        port = self.proxy.server_port
+        self.addCleanup(settings, port, "Standard", "normal", "Natural")
+        self.assertEqual(settings(port, "Emotion", character="cheerful")["character"], "Cheerful")
+        headers = {"X-Sasayaki-Preview": "chain", "X-Sasayaki-Session": "default"}
+        self.call(dict(input="嬉しい！"), **headers)
+        trial = self.proxy.previews["default"]
+        self.assertEqual(trial.last_gesture, "lean_in")
+        self.assertNotIn("character", self.backend.payload)
+        self.call(dict(input="うん。"), **headers)
+        self.assertEqual(self.proxy.last_delivery, "carry")
+        self.assertFalse(self.proxy.sessions)
+        self.call(dict(input="うん。", sasayaki_request="左耳に来て"), **headers)
+        self.assertEqual(trial.position, "left-ear")
+        self.assertNotIn("sasayaki_request", self.backend.payload)
+        self.call(dict(input="うん。"))
+        self.assertEqual(self.proxy.sessions["default"].position, "front")
+        self.assertEqual(self.proxy.last_delivery, "neutral")
+        self.assertEqual(self.call(dict(input="うん。"), **{"X-Sasayaki-Preview": "bad"})[0], 400)
+
     def test_motion_control(self):
         port = self.proxy.server_port
         self.addCleanup(setattr, self.proxy, "motion", "normal")

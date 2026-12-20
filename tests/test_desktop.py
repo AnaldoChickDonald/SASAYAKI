@@ -41,6 +41,15 @@ class Speech(BaseHTTPRequestHandler):
 
 
 class DesktopTests(unittest.TestCase):
+    def test_older_settings(self):
+        self.p.save(self.state)
+        data = json.loads(self.state.read_text("utf8"))
+        data.pop("character")
+        self.state.write_text(json.dumps(data), encoding="utf8")
+        self.assertEqual(Profile.load(self.state).character, "Natural")
+        replace(self.p, character="Gentle").save(self.state)
+        self.assertEqual(Profile.load(self.state).character, "Gentle")
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -148,6 +157,16 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(list(relay.server.sessions.items()), scenes)
             self.assertEqual(get_json(p.port, "/health")["delivery"], "approach")
             self.assertEqual(get_json(p.port, "/health")["quality"]["whisper"], "voiced")
+        relay.preview("", text="えへへ、照れちゃうね。", session="test1")
+        self.assertEqual(server.payload["input"], "えへへ、照れちゃうね。")
+        relay.preview("", text="うん。", session="test1")
+        self.assertEqual(relay.server.last_delivery, "carry")
+        relay.preview("", text="うん。", session="test2")
+        self.assertEqual(relay.server.last_delivery, "neutral")
+        for invalid in (" ", "あ"*181):
+            with self.assertRaises(ValueError):
+                relay.preview("", text=invalid)
+        self.assertEqual(list(relay.server.sessions.items()), scenes)
         relay.start(replace(p, mode="Standard"))
         relay.preview("左耳")
         self.assertNotIn("instructions", server.payload)

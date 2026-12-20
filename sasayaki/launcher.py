@@ -9,6 +9,9 @@ from threading import Thread
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
+from uuid import uuid4
+from .character import CHARACTERS
+from .studio import Studio
 from .desktop import Profile, Relay, discover, link, read_config, restore
 
 BG = "#F6F5F8"
@@ -24,6 +27,8 @@ class App:
         self.state = state
         self.saved = Profile.load(state)
         self.relay = Relay()
+        self.studio = None
+        self.cancel_preview = False
         self.busy = False
         root.title("SASAYAKI  •  立体音響")
         root.configure(bg=BG)
@@ -69,6 +74,7 @@ class App:
 
         self.url = tk.StringVar(value=self.saved.original)
         self.port = tk.StringVar(value=str(self.saved.port))
+        self.character = tk.StringVar(value=self.saved.character)
         self.mode = tk.StringVar(value=self.saved.mode)
         self.motion = tk.StringVar(value=next(k for k,v in MOVES.items() if v == self.saved.motion))
         first = panel("1    今の音声合成先")
@@ -90,6 +96,15 @@ class App:
         label(row, "中継ポート").pack(side="left", padx=(14, 6))
         self.port_box = ttk.Entry(row, width=6, textvariable=self.port)
         self.port_box.pack(side="left")
+        row = tk.Frame(first, bg="white")
+        row.pack(fill="x", pady=(7, 0))
+        label(row, "性格").pack(side="left")
+        ttk.Combobox(row, textvariable=self.character, values=CHARACTERS, width=11,
+                     state="readonly").pack(side="left", padx=(6, 10))
+        self.hint = label(row, "")
+        self.hint.pack(side="left")
+        self.character.trace_add("write", self.describe)
+        self.describe()
         self.start = button(first, "診断して開始", lambda: self.check(True), True)
         self.start.pack(fill="x", pady=(12, 0))
         second = panel("2    会話アプリとつなぐ")
@@ -116,7 +131,8 @@ class App:
         self.listen = button(row, "試聴", self.preview, True)
         self.listen.pack(side="left", padx=8)
         button(row, "停止", self.silence).pack(side="left")
-        label(row, "小さめの音量で再生します").pack(side="right")
+        self.room = button(row, "自由入力と定位図", self.open_studio)
+        self.room.pack(side="right")
         self.delivery = label(third, "")
         self.delivery.pack(anchor="w")
         self.quality = label(third, "")
@@ -129,6 +145,18 @@ class App:
         self.refresh()
         if auto:
             root.after(80, self.initial)
+
+    def describe(self, *_):
+        self.hint.configure(text={"Natural": "従来の動き。声の種類は変わりません",
+                                  "Shy": "照れると少し大きく身を引く",
+                                  "Cheerful": "喜ぶと弾むように身を乗り出す",
+                                  "Gentle": "気遣うときにゆっくり寄る",
+                                  "Intimate": "嬉しいときや寄り添うときに深く近づく"}[self.character.get()])
+
+    def open_studio(self):
+        if self.studio is None:
+            self.studio = Studio(self)
+        self.studio.window.lift()
 
     def monitor(self):
         server = self.relay.server
@@ -153,25 +181,48 @@ class App:
         self.root.after(400, self.monitor)
 
     def silence(self):
+        self.cancel_preview = True
+        if self.studio:
+            self.studio.stop()
         if self.sound is not None:
             ctypes.windll.winmm.PlaySoundW(None, None, 0)
             self.sound = None
 
-    def preview(self):
-        if self.relay.server.settings() != (self.mode.get() == "Emotion", MOVES[self.motion.get()]):
+    def preview(self, room=None):
+        if self.busy or not self.relay.server:
+            return
+        if self.relay.server.settings() != (self.mode.get() == "Emotion", MOVES[self.motion.get()],
+                                            self.character.get()):
             self.note("先に「設定を適用」を押してください。")
             return
         self.silence()
+        self.cancel_preview = False
         preset = self.preset.get()
+        options = {}
+        if room:
+            preset = "自由入力"
+            options = dict(text=room.text.get("1.0", "end-1c"), request=room.request.get(),
+                           session=room.session)
+        elif self.studio:
+            options = dict(session="quick-" + uuid4().hex)
 
         def play(wav):
+            if self.cancel_preview or (room and room is not self.studio):
+                self.note("試聴を停止しました。")
+                return
             self.sound = ctypes.create_string_buffer(wav)
             if not ctypes.windll.winmm.PlaySoundW(ctypes.cast(self.sound, ctypes.c_void_p), None, 7):
                 self.sound = None
                 raise ValueError("再生できません。Windows の音声出力を確認してください。")
+            if room:
+                room.turn += 1
+            if self.studio and options:
+                scene = self.relay.server.previews.get(options["session"])
+                if scene:
+                    self.studio.show(scene.last_path, True)
             self.note(preset + " の試聴を開始しました。会話中の位置や感情には影響しません。")
 
-        self.run(lambda: self.relay.preview(preset), play)
+        self.run(lambda: self.relay.preview(preset, **options), play)
         self.note("試聴音声を合成しています…")
 
     def initial(self):
@@ -193,6 +244,8 @@ class App:
 
     def note(self, text, error=False):
         self.status.configure(text=text, fg=ACCENT if error else MUTED)
+        if self.studio:
+            self.studio.note.configure(text=text.splitlines()[0][:60])
 
     def refresh(self):
         active = self.relay.server is not None
@@ -207,6 +260,7 @@ class App:
         if not active or self.saved.config:
             self.connect.configure(state="disabled")
         if not active:
+            self.room.configure(state="disabled")
             self.listen.configure(state="disabled")
             self.copy.configure(state="disabled")
         if not self.saved.enabled:
@@ -247,7 +301,8 @@ class App:
             if not self.port.get().isdigit():
                 raise ValueError("中継ポートを数字で入力してください。")
             p = replace(self.saved, original=self.url.get().strip(), port=int(self.port.get()),
-                        mode=self.mode.get(), motion=MOVES[self.motion.get()])
+                        mode=self.mode.get(), motion=MOVES[self.motion.get()],
+                        character=self.character.get())
         except ValueError as exc:
             self.note(str(exc), True)
             return
@@ -266,7 +321,7 @@ class App:
                     enabled.save(self.state)
                 except Exception:
                     if old:
-                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1]))
+                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1], character=before[2]))
                     else:
                         self.relay.stop()
                     raise

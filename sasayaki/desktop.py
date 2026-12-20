@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import soundfile as sf
 
+from .character import character_name
 from .gesture import motion_name
 from .mode import mode_name
 from .server import Server
@@ -41,6 +42,7 @@ class Profile:
     motion: str = "normal"
     enabled: bool = False
     config: str = ""
+    character: str = "Natural"
 
     def __post_init__(self):
         backend, _ = endpoint(self.original)
@@ -48,6 +50,8 @@ class Profile:
             raise ValueError("中継ポートは 1024〜65535 の数字で指定してください。")
         if self.port == backend:
             raise ValueError("元の音声合成先と中継には別のポートを使ってください。")
+        if character_name(self.character) != self.character:
+            raise ValueError("キャラクター設定を確認してください。")
         if mode_name(self.mode) != self.mode or motion_name(self.motion) != self.motion:
             raise ValueError("モードか動きの設定を確認してください。")
         if type(self.enabled) is not bool or not isinstance(self.config, str) or (self.config and not self.enabled):
@@ -66,6 +70,8 @@ class Profile:
         if not path.exists():
             return cls()
         data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            data.setdefault("character", "Natural")
         if not isinstance(data, dict) or set(data) != set(asdict(cls())):
             raise ValueError("設定ファイルが不完全です。")
         return cls(**data)
@@ -219,9 +225,9 @@ class Relay:
 
     def start(self, p):
         if self.server is not None:
-            self.server.configure(dict(mode=p.mode, motion=p.motion))
+            self.server.configure(dict(mode=p.mode, motion=p.motion, character=p.character))
             return
-        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion)
+        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion, character=p.character)
         threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
         self.server = server
         try:
@@ -231,18 +237,26 @@ class Relay:
             self.stop()
             raise
 
-    def preview(self, preset):
+    def preview(self, preset, *, text=None, request="", session=None):
         server = self.server
         model = get_json(server.backend, "/v1/models")["data"][0]
         voice = (model.get("defaults") or {}).get("voice") or "none"
         line = ("ここだけの話、実はね、君の分も取ってあるんだ。" if preset == "内緒話"
                 else "うん、もう少し近くに行くね。今日は、ゆっくり休んでね。")
+        if text is None:
+            request = {"左耳": "左耳に来て", "右耳": "右耳に来て", "内緒話": ""}[preset]
+        else:
+            line = text.strip()
+            if not line or len(line) > 180 or len(request) > 120:
+                raise ValueError("台詞は1〜180文字、指示は120文字以内で入力してください。")
         body = dict(input=line, model=model["id"], voice=voice, response_format="wav",
-                    sasayaki_request={"左耳": "左耳に来て", "右耳": "右耳に来て", "内緒話": ""}[preset])
+                    sasayaki_request=request)
+        headers = {"Content-Type": "application/json", "X-Sasayaki-Preview": "1"}
+        if session:
+            headers.update({"X-Sasayaki-Preview": "chain", "X-Sasayaki-Session": session})
         conn = HTTPConnection("127.0.0.1", server.server_port, timeout=45)
         try:
-            conn.request("POST", "/v1/audio/speech", json.dumps(body),
-                         {"Content-Type": "application/json", "X-Sasayaki-Preview": "1"})
+            conn.request("POST", "/v1/audio/speech", json.dumps(body), headers)
             response = conn.getresponse()
             if response.status != 200:
                 raise ValueError("試聴できません。Irodori のモデルと既定の話者を確認してください。")

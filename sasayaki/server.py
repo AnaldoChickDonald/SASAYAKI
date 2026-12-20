@@ -9,6 +9,7 @@ from threading import Lock
 from time import perf_counter
 from urllib.parse import urlsplit
 
+from .character import CHARACTERS, FADE, character_name
 from .core import POSITIONS, Scene
 from .tts import render_result
 from .gesture import _APPROACH, _EAR, _NEAR, _AFTERGLOW
@@ -23,14 +24,14 @@ def delivery_status(instruction):
         return "whisper"
     if instruction == _NEAR:
         return "soft"
-    if instruction in _AFTERGLOW.values():
+    if instruction in _AFTERGLOW.values() or instruction in FADE.values():
         return "carry"
     return "emotion"
 
 
 class Server(ThreadingHTTPServer):
     def __init__(self, upstream, port=18086, *, position="front", gestures=True,
-                 acting=False, secret_side="left", motion="normal"):
+                 acting=False, secret_side="left", motion="normal", character="Natural"):
         url = urlsplit(upstream)
         if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost")
                 or url.username is not None or url.query or url.fragment
@@ -47,6 +48,9 @@ class Server(ThreadingHTTPServer):
         self.motion = motion_name(motion) if gestures else "off"
         self.settings_lock = Lock()
         self.options = dict(position=position, secret_side=secret_side)
+        self.character = character_name(character)
+        self.previews = OrderedDict()
+        self.live_path = None
         self.sessions = OrderedDict()
         self.last_delivery = "waiting"
         self.last_quality = None
@@ -54,11 +58,14 @@ class Server(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
 
     def configure(self, changes):
-        if not isinstance(changes, dict) or not changes or changes.keys() - {"mode", "motion"}:
-            raise ValueError("Expected mode or motion")
+        if not isinstance(changes, dict) or not changes or changes.keys() - {"mode", "motion", "character"}:
+            raise ValueError("Expected mode, motion or character")
         mode = mode_name(changes["mode"]) if "mode" in changes else None
         motion = motion_name(changes["motion"]) if "motion" in changes else None
+        character = character_name(changes["character"]) if "character" in changes else None
         with self.settings_lock:
+            if character is not None:
+                self.character = character
             if mode is not None:
                 self.acting = mode == "Emotion"
             if motion is not None:
@@ -66,7 +73,7 @@ class Server(ThreadingHTTPServer):
 
     def settings(self):
         with self.settings_lock:
-            return self.acting, self.motion
+            return self.acting, self.motion, self.character
 
     def remember(self, key, scene):
         if key not in self.sessions and len(self.sessions) >= 64:
@@ -114,10 +121,10 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
 
     def send_status(self):
-        acting, motion = self.server.settings()
+        acting, motion, character = self.server.settings()
         mode = "Emotion" if acting else "Standard"
         self.send(200, json.dumps(dict(status="ok", service="sasayaki",
-                                       mode=mode, motion=motion, delivery=self.server.last_delivery,
+                                       mode=mode, motion=motion, character=character, delivery=self.server.last_delivery,
                                        quality=self.server.last_quality)).encode())
 
     def do_GET(self):
@@ -168,17 +175,21 @@ class Handler(BaseHTTPRequestHandler):
             if payload.get("response_format", "wav") != "wav" or payload.get("stream"):
                 return self.fail(400, "Only complete WAV responses are supported")
             payload["response_format"] = "wav"
-            acting, motion = self.server.settings()
+            acting, motion, character = self.server.settings()
         except (ValueError, OSError, RecursionError):
             return self.fail(400, "Invalid speech request")
 
         # Plan delivery only after the previous position has been committed.
         with self.server.lock:
-            preview = self.headers.get("X-Sasayaki-Preview") == "1"
-            scene = (None if preview else self.server.sessions.get(key)) or Scene(**self.server.options)
+            preview = self.headers.get("X-Sasayaki-Preview", "")
+            if preview not in ("", "1", "chain"):
+                return self.fail(400, "Invalid preview type")
+            store = self.server.previews if preview else self.server.sessions
+            scene = (None if preview == "1" else store.get(key)) or Scene(**self.server.options)
             instruction = ""
             result = "caller" if payload.get("instructions") else ("neutral" if acting else "standard")
             scene.motion = motion
+            scene.character = character
             if acting and not payload.get("instructions"):
                 instruction = scene.delivery(text, request=request, gesture=gesture)
                 if instruction:
@@ -204,6 +215,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
             if not preview:
                 self.server.remember(key, scene)
+                self.server.live_path = scene.last_path
+            elif preview == "chain":
+                store[key] = scene
+                store.move_to_end(key)
+                if len(store) > 4:
+                    store.popitem(last=False)
             self.server.last_quality = scene.last_quality
             self.server.last_delivery = result
             done = perf_counter()
@@ -218,13 +235,14 @@ def main():
     parser.add_argument("--port", type=int, default=18086)
     parser.add_argument("--position", choices=POSITIONS, default="front")
     add_mode_options(parser)
+    parser.add_argument("--character", type=character_name, choices=CHARACTERS, default="Natural")
     parser.add_argument("--secret-side", choices=("left", "right"), default="left",
                         help="Ear to use before the listener selects a side")
     args = parser.parse_args()
     try:
         with Server(args.upstream, args.port, position=args.position,
                     motion=args.motion, acting=args.mode == "Emotion",
-                    secret_side=args.secret_side) as server:
+                    secret_side=args.secret_side, character=args.character) as server:
             print(f"SASAYAKI {args.mode} motion {args.motion} http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:

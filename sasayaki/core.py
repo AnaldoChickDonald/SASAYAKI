@@ -7,6 +7,7 @@ import math
 import numpy as np
 import soxr
 
+from .character import FADE, PROFILES, character_cue, character_name, continues
 from .dsp import RATE, _convolve, _filters
 from .timing import quiet_onset
 from .gesture import (_APPROACH, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
@@ -74,7 +75,8 @@ def _trajectory(start, target, via):
     return a, b, near, dest, room, mix, route
 
 
-def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0., comfort=False):
+def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0., comfort=False,
+            period=2.6, micro=0., trace=None):
     a, b, near, dest, room, mix, route = _trajectory(start, target, via)
     duration = _duration(size, voiced_end, seconds)
     for offset in range(0, size, BLOCK):
@@ -91,8 +93,15 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.,
             proximity -= (1.2 if route == "back" else .88)*np.sin(np.pi*u)**2
         proximity += .055*np.sin(2*np.pi*t/(3.6*RATE))*np.maximum(0., proximity)
         if pulse:
-            phase = np.clip(t / min(size - 1, RATE * 2.6), 0, 1)
+            phase = np.clip(t / max(1, min(size - 1, RATE * period)), 0, 1)
             proximity += pulse * np.sin(np.pi * phase)**2
+        if micro:
+            # Stay on the same bearing. Start and finish at the exact anchor.
+            phase = np.clip(t / max(1, size - 1), 0., 1.)
+            proximity += micro * np.sin(np.pi*phase)**2 * np.sin(2*np.pi*t/(RATE*3.1))
+        if trace is not None:
+            step = RATE // 25
+            trace.extend(zip(angle[PAD:PAD+n:step].tolist(), proximity[PAD:PAD+n:step].tolist()))
         standing = room+(mix-room)*u if room or mix else None
         y = _convolve(x, angle, proximity, bank=bank, standing=standing, route=route)[PAD:PAD+n]
         if comfort and (near > .5 or dest > .5):
@@ -117,7 +126,8 @@ def render(samples, rate=RATE, *, position="front", to=None, via="front",
     return _render(samples, rate, position, to, via, seconds, hrir, 0.)
 
 
-def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=False):
+def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=False,
+            period=2.6, micro=0., trace=None):
     x = _mono(samples)
     if not 8000 <= rate <= 192000:
         raise ValueError("Supported input rates: 8000–192000 Hz")
@@ -126,14 +136,14 @@ def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=Fals
     if not len(x):
         raise ValueError("Clip too short")
     chunks = _blocks(lambda a,b: x[a:b], len(x), _last_voice(x), position,
-                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort)
+                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort, period, micro, trace)
     return np.concatenate(list(chunks))
 
 
 class Scene:
     """Render successive TTS utterances. State is local to this object."""
     def __init__(self, position="front", *, hrir=None, gestures=True, secret_side="left",
-                 motion="normal"):
+                 motion="normal", character="Natural"):
         if position not in POSES:
             raise ValueError("Unknown position")
         self.position = position
@@ -146,6 +156,10 @@ class Scene:
         self.gestures = gestures
         self.last_gesture = ""
         self.motion = motion
+        self.character = character
+        self._visits_left = 0
+        self._visit_until = 0.
+        self.last_path = None
         self._turns_since = None
         self._still = False
         self._allow_whisper = True
@@ -162,6 +176,14 @@ class Scene:
     @motion.setter
     def motion(self, value):
         self._motion = motion_name(value)
+
+    @property
+    def character(self):
+        return self._character
+
+    @character.setter
+    def character(self, value):
+        self._character = character_name(value)
 
     def resolve(self, request):
         move = placement(request)
@@ -192,6 +214,9 @@ class Scene:
                 and "そのまま" not in request and hint != "still"
                 and (hint == "auto" or not blocks_gesture(request)))
         secret = hint == "secret" or (hint == "auto" and visiting and is_secret(reply))
+        if (visiting and hint == "auto" and self._visits_left and monotonic() < self._visit_until
+                and continues(reply, request)):
+            secret = True
         if directed:
             visiting = False
         elif free and visiting and (reply or hint != "auto") and not secret and "ないで" not in request:
@@ -200,6 +225,8 @@ class Scene:
             visiting = False
         elif free and (reply or hint != "auto") and self.position == "front":
             cue = gesture_for(request, reply) if hint == "auto" else hint
+            if hint == "auto":
+                cue = character_cue(self.character, cue, reply, request)
             if cue == "secret" and duration >= .45:
                 destination = self._secret_side + "-ear"
                 visiting = True
@@ -215,7 +242,8 @@ class Scene:
         allow = whisper_preference(request, self._allow_whisper)
         primary = spatial_instruction(reply, request, self.position, end, cue, allow)
         if (not primary and self._tone and monotonic() < self._until
-                and end == self.position and follow_up(reply, request)):
+                and end == self.position and continues(reply, request)
+                and (self._tone not in FADE.values() or not follow_up(reply, request))):
             return self._tone
         return primary
 
@@ -227,6 +255,7 @@ class Scene:
         if not 8000 <= rate <= 192000:
             raise ValueError("Supported input rates: 8000–192000 Hz")
         plan = self._plan(request, reply, to, gesture, len(samples) / rate)
+        automatic = gesture == "auto"
         target, still, gesture, destination, visiting = plan
         profile = MOTIONS[self.motion]
         arrival = None
@@ -236,10 +265,17 @@ class Scene:
             seconds = arrival
         if destination != target and seconds is None:
             seconds = min(1.05, .65 * len(samples) / rate)
-        pulse = {"lean_in": .18, "ease_back": -.14}.get(gesture, 0.) * profile.scale
-        y = _render(samples, rate, self.position, destination, route, seconds, self.hrir, pulse, comfort)
+        lean, retreat, period, micro = PROFILES[self.character if automatic else "Natural"]
+        pulse = {"lean_in": .18*lean, "ease_back": -.14*retreat}.get(gesture, 0.) * profile.scale
+        # Micro-movements only accompany a permitted gesture, never during a hold.
+        micro = micro * profile.scale if pulse and len(samples) >= rate*1.6 else 0.
+        trace = []
+        y = _render(samples, rate, self.position, destination, route, seconds, self.hrir,
+                    pulse, comfort, period, micro, trace)
+        path = dict(start=self.position, end=destination, route=route, seconds=len(y)/RATE,
+                    points=trace, character=self.character)
         self._pending = (*plan, whisper_preference(request, self._allow_whisper),
-                         next_tone(delivery), arrival)
+                         next_tone(delivery) or FADE.get(delivery, ""), arrival, path, is_secret(reply))
         if commit:
             self.commit()
         return y
@@ -250,8 +286,14 @@ class Scene:
             raise ValueError("Unknown position")
         if self._pending and (target is None or self._pending[0] == target):
             (_, self._still, self.last_gesture, target, self._visiting,
-             self._allow_whisper, self._tone, self.last_arrival) = self._pending
-            self._until = monotonic() + 30
+             self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret) = self._pending
+            if self._tone not in FADE.values():
+                self._until = monotonic() + 30
+            if self._visiting and (self.last_gesture == "secret" or secret):
+                self._visits_left = 2
+                self._visit_until = monotonic() + 30
+            else:
+                self._visits_left = max(0, self._visits_left - 1) if self._visiting else 0
             # Count completed replies so a change of profile takes effect immediately.
             if self.last_gesture:
                 self._turns_since = 0
@@ -263,6 +305,7 @@ class Scene:
             self.last_gesture = ""
             self._tone = ""
             self.last_arrival = None
+            self.last_path = None
             self._visiting = False
         self._pending = None
         self.position = target
