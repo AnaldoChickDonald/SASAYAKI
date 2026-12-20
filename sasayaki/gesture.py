@@ -1,5 +1,36 @@
 """Distance gestures for untagged Japanese replies."""
 import re
+from typing import NamedTuple
+
+
+class Motion(NamedTuple):
+    scale: float
+    rest: int
+
+
+MOTIONS = {
+    "subtle": Motion(.6, 4),
+    "normal": Motion(1., 2),
+    "active": Motion(1.4, 1),
+    "off": Motion(0., 0),
+}
+_JAPANESE = {"控えめ": "subtle", "標準": "normal", "積極的": "active", "オフ": "off"}
+
+
+def motion_name(value):
+    if isinstance(value, str):
+        name = value.strip().casefold()
+        name = _JAPANESE.get(name, name)
+        if name in MOTIONS:
+            return name
+    raise ValueError("Choose subtle, normal, active or off")
+
+
+def validate_gesture(value):
+    if value not in ("auto", "still", "lean_in", "ease_back", "secret"):
+        raise ValueError("Unknown gesture")
+    return value
+
 
 _BLOCK = re.compile(r"<|\[|じゃない|くない|ません|ないけど|とは限ら|わけでは|けど|なんて|って言")
 _QUOTES = re.compile(r"「[^」]*」|『[^』]*』")
@@ -70,9 +101,12 @@ def acting_instruction(reply):
     return ""
 
 
+def blocks_gesture(request):
+    return _DENIED.search(request) or re.search(r"そのまま|ないで|やめて|嫌だ", request)
+
+
 def gesture_for(request, reply):
-    if (_ambiguous(reply) or _DENIED.search(request)
-            or re.search(r"そのまま|ないで|やめて|嫌だ", request)):
+    if _ambiguous(reply) or blocks_gesture(request):
         return ""
     # A request for a secret and "don't tell anyone" are common in this scene.
     if _SECRET.search(reply) and not _CHANGE.search(reply) and not _HOLD.search(reply):

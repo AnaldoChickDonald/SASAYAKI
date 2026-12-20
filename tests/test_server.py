@@ -10,7 +10,7 @@ import unittest
 import soundfile as sf
 import numpy as np
 
-from sasayaki.mode import add_mode_options, current_mode
+from sasayaki.mode import add_mode_options, current_mode, settings
 from sasayaki.server import Server
 
 
@@ -92,6 +92,36 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual(current_mode(port, "standard"), "Standard")
         self.assertEqual(self.call(req, **headers)[0], 200)
         self.assertNotIn("instructions", self.backend.payload)
+
+    def test_motion_control(self):
+        port = self.proxy.server_port
+        self.addCleanup(setattr, self.proxy, "motion", "normal")
+        self.addCleanup(setattr, self.proxy, "acting", False)
+        self.assertEqual(settings(port)["motion"], "normal")
+        for name, expected in [("積極的", "active"), ("オフ", "off"), ("控えめ", "subtle")]:
+            status = settings(port, "Emotion", name)
+            self.assertEqual((status["motion"], status["mode"]), (expected, "Emotion"))
+        self.assertEqual(settings(port, motion="標準")["mode"], "Emotion")
+        self.assertEqual(settings(port, "Standard")["motion"], "normal")
+        headers = {"X-Sasayaki-Control": "mode"}
+        self.assertEqual(self.call(dict(mode="Emotion", motion="fast"), "/mode", **headers)[0], 400)
+        self.assertFalse(self.proxy.acting)
+        self.assertIsNone(self.backend.payload)
+        self.assertEqual(self.call(dict(input="hello", sasayaki_gesture=["secret"]))[0], 400)
+        self.assertIsNone(self.backend.payload)
+        line = dict(input="聞いてね。", sasayaki_gesture="secret")
+        settings(port, motion="off")
+        self.assertEqual(self.call(line)[0], 200)
+        scene = self.proxy.sessions["default"]
+        self.assertEqual(scene.position, "front")
+        settings(port, motion="active")
+        self.assertEqual(self.call(line)[0], 200)
+        self.assertEqual(self.backend.payload, dict(input="聞いてね。", response_format="wav"))
+        self.assertEqual(scene.position, "left-ear")
+        settings(port, motion="subtle")
+        self.assertEqual(self.call(line)[0], 200)
+        self.assertIs(scene, self.proxy.sessions["default"])
+        self.assertEqual((scene.position, scene.motion), ("left-ear", "subtle"))
 
     def test_control_rejected(self):
         headers = {"X-Sasayaki-Control": "mode"}

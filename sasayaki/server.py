@@ -11,13 +11,13 @@ from urllib.parse import urlsplit
 
 from .core import POSITIONS, Scene
 from .tts import binaural_tts
-from .gesture import acting_instruction
+from .gesture import acting_instruction, motion_name, validate_gesture
 from .mode import add_mode_options, mode_name
 
 
 class Server(ThreadingHTTPServer):
     def __init__(self, upstream, port=18086, *, position="front", gestures=True,
-                 acting=False, secret_side="left"):
+                 acting=False, secret_side="left", motion="normal"):
         url = urlsplit(upstream)
         if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost")
                 or url.username is not None or url.query or url.fragment
@@ -31,10 +31,27 @@ class Server(ThreadingHTTPServer):
         if secret_side not in ("left", "right"):
             raise ValueError("Choose left or right for secret_side")
         self.acting = acting
-        self.options = dict(position=position, gestures=gestures, secret_side=secret_side)
+        self.motion = motion_name(motion) if gestures else "off"
+        self.settings_lock = Lock()
+        self.options = dict(position=position, secret_side=secret_side)
         self.sessions = OrderedDict()
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), Handler)
+
+    def configure(self, changes):
+        if not isinstance(changes, dict) or not changes or changes.keys() - {"mode", "motion"}:
+            raise ValueError("Expected mode or motion")
+        mode = mode_name(changes["mode"]) if "mode" in changes else None
+        motion = motion_name(changes["motion"]) if "motion" in changes else None
+        with self.settings_lock:
+            if mode is not None:
+                self.acting = mode == "Emotion"
+            if motion is not None:
+                self.motion = motion
+
+    def settings(self):
+        with self.settings_lock:
+            return self.acting, self.motion
 
     def scene(self, key):
         if key not in self.sessions:
@@ -84,8 +101,10 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
 
     def send_status(self):
-        mode = "Emotion" if self.server.acting else "Standard"
-        self.send(200, json.dumps(dict(status="ok", service="sasayaki", mode=mode)).encode())
+        acting, motion = self.server.settings()
+        mode = "Emotion" if acting else "Standard"
+        self.send(200, json.dumps(dict(status="ok", service="sasayaki",
+                                       mode=mode, motion=motion)).encode())
 
     def do_GET(self):
         if not self.allowed():
@@ -119,17 +138,15 @@ class Handler(BaseHTTPRequestHandler):
             if control:
                 # Never forward control messages. Leave existing scenes and in-flight WAVs alone.
                 try:
-                    if not isinstance(payload, dict) or set(payload) != {"mode"}:
-                        raise ValueError
-                    mode = mode_name(payload["mode"])
-                except ValueError:
-                    return self.fail(400, "Choose Standard or Emotion")
-                self.server.acting = mode == "Emotion"
+                    self.server.configure(payload)
+                except ValueError as exc:
+                    return self.fail(400, str(exc))
                 return self.send_status()
             if not isinstance(payload, dict) or not isinstance(payload.get("input"), str):
                 raise ValueError
             text = payload["input"]
             request = payload.pop("sasayaki_request", "")
+            gesture = validate_gesture(payload.pop("sasayaki_gesture", "auto"))
             key = self.headers.get("X-Sasayaki-Session", "default")
             if (not text.strip() or not isinstance(request, str)
                     or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", key)):
@@ -137,7 +154,8 @@ class Handler(BaseHTTPRequestHandler):
             if payload.get("response_format", "wav") != "wav" or payload.get("stream"):
                 return self.fail(400, "Only complete WAV responses are supported")
             payload["response_format"] = "wav"
-            if self.server.acting and not payload.get("instructions"):
+            acting, motion = self.server.settings()
+            if acting and not payload.get("instructions"):
                 instruction = acting_instruction(text)
                 if instruction:
                     payload["instructions"] = instruction
@@ -158,8 +176,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(status, "Speech server rejected the request")
             ready = perf_counter()
             scene = self.server.scene(key)
+            scene.motion = motion
             try:
-                out = binaural_tts(lambda _: data, scene=scene)(text, request=request)
+                out = binaural_tts(lambda _: data, scene=scene)(
+                    text, request=request, sasayaki_gesture=gesture)
             except (ValueError, RuntimeError, OSError, EOFError):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
             done = perf_counter()
@@ -173,16 +193,15 @@ def main():
     parser.add_argument("--upstream", required=True, help="Local speech.cpp server URL")
     parser.add_argument("--port", type=int, default=18086)
     parser.add_argument("--position", choices=POSITIONS, default="front")
-    parser.add_argument("--no-gestures", action="store_true")
     add_mode_options(parser)
     parser.add_argument("--secret-side", choices=("left", "right"), default="left",
                         help="Ear to use before the listener selects a side")
     args = parser.parse_args()
     try:
         with Server(args.upstream, args.port, position=args.position,
-                    gestures=not args.no_gestures, acting=args.mode == "Emotion",
+                    motion=args.motion, acting=args.mode == "Emotion",
                     secret_side=args.secret_side) as server:
-            print(f"SASAYAKI {args.mode} http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
+            print(f"SASAYAKI {args.mode} motion {args.motion} http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass

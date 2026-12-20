@@ -7,7 +7,7 @@ import numpy as np
 import soundfile as sf
 
 from .core import RATE, Scene
-from .gesture import acting_instruction
+from .gesture import acting_instruction, validate_gesture
 
 
 def binaural_tts(synthesize, *, scene=None, acting=False):
@@ -21,7 +21,8 @@ def binaural_tts(synthesize, *, scene=None, acting=False):
         scene = Scene()
 
     @wraps(synthesize)
-    def speak(text, *args, request="", **kwargs):
+    def speak(text, *args, request="", sasayaki_gesture="auto", **kwargs):
+        validate_gesture(sasayaki_gesture)
         if acting and not kwargs.get("instructions"):
             instruction = acting_instruction(text)
             if instruction:
@@ -40,7 +41,8 @@ def binaural_tts(synthesize, *, scene=None, acting=False):
             audio = np.asarray(audio)
             if audio.dtype == np.int16:
                 audio = audio.astype("float32") / 32768
-        y = scene.render(audio, rate, request=request, reply=text, commit=False)
+        y = scene.render(audio, rate, request=request, reply=text, commit=False,
+                         gesture=sasayaki_gesture)
         if wav:
             out = BytesIO()
             sf.write(out, y, RATE, format="WAV", subtype="PCM_24")

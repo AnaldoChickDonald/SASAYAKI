@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from sasayaki import binaural_tts
+from sasayaki import Scene, binaural_tts
 from sasayaki.mode import add_mode_options
 
 
@@ -29,7 +29,7 @@ def main():
         with urlopen(req, timeout=60) as response:
             return response.read()
 
-    speak = binaural_tts(synthesize, acting=args.mode == "Emotion")
+    speak = binaural_tts(synthesize, scene=Scene(motion=args.motion), acting=args.mode == "Emotion")
     args.folder.mkdir(exist_ok=False)
     for i, (request, reply) in enumerate(args.turn, 1):
         wav = speak(reply, request=request)

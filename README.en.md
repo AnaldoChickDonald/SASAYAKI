@@ -40,6 +40,12 @@ In a second terminal run `sasayaki-mode` to check the active mode or `sasayaki-m
 
 The default front position supports automatic text gestures. Use `--position left-ear` to start at the ear. Listener commands require the optional JSON field `sasayaki_request`, consumed locally. Use `X-Sasayaki-Session` to separate conversations (64 most recent sessions, one shared default). The proxy forwards Authorization to the configured local server. Check `/health` for the proxy and `/v1/models` for the upstream. See Server-Timing for synthesis and processing times.
 
+### Movement independent of voice mode
+
+Use `--motion subtle`, `normal` (default), `active` or `off` at launch. Run `sasayaki-mode --motion active` to change only movement on a running proxy. Small forward and backward gestures use 60%, 100% or 140% of the default excursion with at least 4, 2 or 1 intervening replies respectively. A cue is still required. Confidential asides use the same ear placement at all three levels. Off disables spontaneous gestures but allows listener positioning.
+
+See the [AI performance guide in Japanese](PERFORMANCE.md). Clients may pass a per-reply `sasayaki_gesture` of `auto`, `still`, `lean_in`, `ease_back` or `secret` separately from the spoken text. The proxy consumes this field locally. Listener placement overrides these suggestions. In Python use `Scene(motion="subtle")` and `scene.render(samples, rate, gesture="lean_in")`.
+
 ## Keep a voice in place between turns
 
 ```python
@@ -58,7 +64,7 @@ Use one scene per conversation. Supply normalized floating-point samples for a c
 
 Try `python examples/compare_turns.py` from the repository root. Two 11-second chime sequences in `turns-comparison/` start on opposite sides, follow the same five requests and switch ears behind the listener on the fourth turn. The fifth turn stays at the new ear.
 
-Wrap a synchronous TTS function once per conversation with `speak = binaural_tts(synthesize)` from sasayaki. Call `speak("内緒だよ。", request="続きを聞かせて")`. WAV bytes in yield stereo WAV bytes out. A pair of samples and rate yields a float32 stereo array and 48000. See the [Irodori HTTP example](examples/irodori.py). Pass `reply=` to Scene.render for the same text cues. Japanese shyness and laughter trigger a small retreat, sleepy lines a lean forward. These small gestures rest for two replies. Confidential speech from the front moves to the last ear (initially left, selectable with `--secret-side right`) in up to 1.05 s and stays through the line. An automatic visit returns on the next ordinary reply. Requests and fixed poses take precedence. Use `Scene(gestures=False)` to disable them.
+Wrap a synchronous TTS function once per conversation with `speak = binaural_tts(synthesize)` from sasayaki. Call `speak("内緒だよ。", request="続きを聞かせて")`. WAV bytes in yield stereo WAV bytes out. A pair of samples and rate yields a float32 stereo array and 48000. See the [Irodori HTTP example](examples/irodori.py). Pass `reply=` to Scene.render for the same text cues. Japanese shyness and laughter trigger a small retreat, sleepy lines a lean forward. By default these small gestures rest for two replies. Confidential speech from the front moves to the last ear (initially left, selectable with `--secret-side right`) in up to 1.05 s and stays through the line. An automatic visit returns on the next ordinary reply. Requests and fixed poses take precedence. Use `Scene(gestures=False)` to disable them.
 
 Default filters use measured KU100 HRIRs from TH Köln (25 cm, horizontal plane). Use `hrir="synthetic"` for the previous approximation. Code is MIT. The measured bank and processed demo WAVs use [CC BY-SA 3.0](NOTICES.md). Perceived front and rear separation varies by listener. Optional trusted HRIR tables use a 48 kHz floating-point NumPy array of shape `(360, 2, 128)`, left then right, with 0° in front, 90° left, 270° right and a 25-sample reference delay.
 
