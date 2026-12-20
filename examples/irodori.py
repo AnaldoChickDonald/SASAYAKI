@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from sasayaki import binaural_tts
+from sasayaki.mode import add_mode_options
 
 
 def main():
@@ -15,7 +16,7 @@ def main():
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--turn", nargs=2, action="append", required=True,
                         metavar=("REQUEST", "REPLY"))
-    parser.add_argument("--acting", action="store_true", help="Add Irodori delivery cues")
+    add_mode_options(parser)
     args = parser.parse_args()
 
     def synthesize(text, *, instructions=None):
@@ -28,7 +29,7 @@ def main():
         with urlopen(req, timeout=60) as response:
             return response.read()
 
-    speak = binaural_tts(synthesize, acting=args.acting)
+    speak = binaural_tts(synthesize, acting=args.mode == "Emotion")
     args.folder.mkdir(exist_ok=False)
     for i, (request, reply) in enumerate(args.turn, 1):
         wav = speak(reply, request=request)

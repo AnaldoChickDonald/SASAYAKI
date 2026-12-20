@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from .core import POSITIONS, Scene
 from .tts import binaural_tts
 from .gesture import acting_instruction
+from .mode import add_mode_options, mode_name
 
 
 class Server(ThreadingHTTPServer):
@@ -82,11 +83,15 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             conn.close()
 
+    def send_status(self):
+        mode = "Emotion" if self.server.acting else "Standard"
+        self.send(200, json.dumps(dict(status="ok", service="sasayaki", mode=mode)).encode())
+
     def do_GET(self):
         if not self.allowed():
             return self.fail(403, "Local clients only")
         if self.path == "/health":
-            return self.send(200, b'{"status":"ok","service":"sasayaki"}')
+            return self.send_status()
         if self.path != "/v1/models":
             return self.fail(404, "Unknown path")
         try:
@@ -98,7 +103,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.allowed():
             return self.fail(403, "Local clients only")
-        if self.path != "/v1/audio/speech":
+        control = self.path == "/mode"
+        if control and self.headers.get("X-Sasayaki-Control") != "mode":
+            return self.fail(403, "Missing mode control header")
+        if not control and self.path != "/v1/audio/speech":
             return self.fail(404, "Unknown path")
         if self.headers.get_content_type() != "application/json":
             return self.fail(415, "Send JSON")
@@ -108,6 +116,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(413, "Require a JSON body up to 1 MiB")
             self.connection.settimeout(15)
             payload = json.loads(self.rfile.read(size))
+            if control:
+                # Never forward control messages. Leave existing scenes and in-flight WAVs alone.
+                try:
+                    if not isinstance(payload, dict) or set(payload) != {"mode"}:
+                        raise ValueError
+                    mode = mode_name(payload["mode"])
+                except ValueError:
+                    return self.fail(400, "Choose Standard or Emotion")
+                self.server.acting = mode == "Emotion"
+                return self.send_status()
             if not isinstance(payload, dict) or not isinstance(payload.get("input"), str):
                 raise ValueError
             text = payload["input"]
@@ -156,16 +174,15 @@ def main():
     parser.add_argument("--port", type=int, default=18086)
     parser.add_argument("--position", choices=POSITIONS, default="front")
     parser.add_argument("--no-gestures", action="store_true")
-    parser.add_argument("--acting", action="store_true",
-                        help="Suggest Irodori delivery for Japanese lines without instructions")
+    add_mode_options(parser)
     parser.add_argument("--secret-side", choices=("left", "right"), default="left",
                         help="Ear to use before the listener selects a side")
     args = parser.parse_args()
     try:
         with Server(args.upstream, args.port, position=args.position,
-                    gestures=not args.no_gestures, acting=args.acting,
+                    gestures=not args.no_gestures, acting=args.mode == "Emotion",
                     secret_side=args.secret_side) as server:
-            print(f"SASAYAKI http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
+            print(f"SASAYAKI {args.mode} http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass

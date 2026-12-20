@@ -29,7 +29,14 @@ Choose `front`, `near`, `far`, `back`, or combine `left-` or `right-` with `ear`
 
 With your local speech.cpp / Irodori server running, run `sasayaki-serve --upstream http://127.0.0.1:8080` using its actual port. Point your native client at `http://127.0.0.1:18086/v1/audio/speech` or use `http://127.0.0.1:18086/v1` for its speech API base. Keep your voice and model options. Use Ctrl+C to stop. Only local HTTP and whole WAV replies are supported. Browser Origin requests are rejected. The response is 48 kHz stereo PCM24. Keep stereo enabled during playback.
 
-Use `--acting` to add one short Irodori delivery instruction for a Japanese aside, shy, happy, sleepy, caring or serious line. Default is audio processing only. A nonempty caller-supplied instruction always wins. This option requires a server accepting `instructions`. Restart the proxy to switch modes, leaving the client URL unchanged. Python integrations use `binaural_tts(synthesize, acting=True)` with a callable accepting that keyword.
+### Standard and Emotion
+
+Both modes support binaural audio, automatic movement and caller-supplied directions. See the [Japanese setup guide for AI assistants](AGENTS.md).
+
+- `--mode Standard` (default) preserves the caller's delivery settings.
+- `--mode Emotion` adds a short Irodori delivery instruction for Japanese asides, shy, happy, sleepy, caring or serious lines when the app leaves `instructions` empty. The speech engine must support that field. The legacy `--acting` flag is an alias. For Python use `binaural_tts(synthesize, acting=True)` with a callable accepting that keyword.
+
+In a second terminal run `sasayaki-mode` to check the active mode or `sasayaki-mode Emotion` or `sasayaki-mode Standard` to switch. Use `--port` for a custom proxy port. Mode names are case insensitive and also accept スタンダード and エモーション. The switch applies to subsequent requests across all sessions without resetting positions or changing the client URL. Update the launch command's `--mode` to keep your choice after restart.
 
 The default front position supports automatic text gestures. Use `--position left-ear` to start at the ear. Listener commands require the optional JSON field `sasayaki_request`, consumed locally. Use `X-Sasayaki-Session` to separate conversations (64 most recent sessions, one shared default). The proxy forwards Authorization to the configured local server. Check `/health` for the proxy and `/v1/models` for the upstream. See Server-Timing for synthesis and processing times.
 

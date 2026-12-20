@@ -1,6 +1,8 @@
+import argparse
+from contextlib import redirect_stderr
 import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from io import BytesIO
+from io import BytesIO, StringIO
 import json
 import threading
 import unittest
@@ -8,6 +10,7 @@ import unittest
 import soundfile as sf
 import numpy as np
 
+from sasayaki.mode import add_mode_options, current_mode
 from sasayaki.server import Server
 
 
@@ -67,6 +70,54 @@ class ProxyTests(unittest.TestCase):
         info = sf.info(BytesIO(data))
         self.assertEqual((info.channels, info.samplerate, info.subtype), (2, 48000, "PCM_24"))
         self.assertEqual(self.proxy.sessions["default"].last_gesture, "secret")
+
+    def test_live_modes(self):
+        port = self.proxy.server_port
+        self.addCleanup(setattr, self.proxy, "acting", False)
+        self.assertEqual(current_mode(port), "Standard")
+        headers = {"X-Sasayaki-Session": "conversation"}
+        req = dict(input="内緒だよ。")
+        self.assertEqual(self.call(req, **headers)[0], 200)
+        self.assertNotIn("instructions", self.backend.payload)
+        scene = self.proxy.sessions["conversation"]
+        self.assertEqual(scene.position, "left-ear")
+        self.backend.payload = None
+        self.assertEqual(current_mode(port, "エモーション"), "Emotion")
+        self.assertEqual(current_mode(port), "Emotion")
+        self.assertIsNone(self.backend.payload)
+        self.assertEqual(self.call(req, **headers)[0], 200)
+        self.assertIn("優しく", self.backend.payload["instructions"])
+        self.assertIs(self.proxy.sessions["conversation"], scene)
+        self.assertEqual(scene.position, "left-ear")
+        self.assertEqual(current_mode(port, "standard"), "Standard")
+        self.assertEqual(self.call(req, **headers)[0], 200)
+        self.assertNotIn("instructions", self.backend.payload)
+
+    def test_control_rejected(self):
+        headers = {"X-Sasayaki-Control": "mode"}
+        valid = {"mode": "Emotion"}
+        self.assertEqual(self.call(valid, "/mode")[0], 403)
+        self.assertEqual(self.call(valid, "/mode", Origin="https://example.org", **headers)[0], 403)
+        for body in [{}, None, "acting", 1, ["Emotion"]]:
+            self.assertEqual(self.call({"mode": body}, "/mode", **headers)[0], 400)
+        self.assertEqual(self.call(dict(valid, input="x"), "/mode", **headers)[0], 400)
+        self.assertFalse(self.proxy.acting)
+        self.assertIsNone(self.backend.payload)
+        with self.assertRaises(ValueError):
+            current_mode(self.backend.server_port, "Emotion")
+        self.assertIsNone(self.backend.payload)
+
+    def test_mode_arguments(self):
+        parser = argparse.ArgumentParser()
+        add_mode_options(parser)
+        for args, expected in [([], "Standard"), (["--acting"], "Emotion"),
+                               (["--mode", "スタンダード"], "Standard"),
+                               (["--mode", "EMOTION"], "Emotion"),
+                               (["--mode", "Standard"], "Standard")]:
+            self.assertEqual(parser.parse_args(args).mode, expected)
+        for args in [["--mode", "Unknown"], ["--mode", "Standard", "--acting"]]:
+            with self.assertRaises(SystemExit), redirect_stderr(StringIO()):
+                parser.parse_args(args)
 
     def test_acting(self):
         self.assertFalse(self.proxy.acting)
