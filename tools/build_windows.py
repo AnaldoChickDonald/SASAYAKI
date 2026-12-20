@@ -39,6 +39,11 @@ def build():
             target = licenses / file
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(d.locate_file(file), target)
+    # Distribution includes the renderer, never a user's voices or local state.
+    for path in app.rglob("*"):
+        if (path.suffix.lower() in {".wav", ".ogg", ".flac", ".mp3", ".gguf", ".sasayaki"}
+                or path.name.lower() in {"desktop.json", "trial.json", "clips.json"}):
+            raise ValueError(f"Unexpected local asset in distribution: {path.name}")
     result = shutil.make_archive(str(dist / name), "zip", stage, "SASAYAKI")
     print(result)
     print(app / "SASAYAKI.exe")

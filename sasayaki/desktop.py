@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import soundfile as sf
 
+from .interference import cleanup_name
 from .character import character_name
 from .gesture import motion_name
 from .mode import mode_name
@@ -43,6 +44,7 @@ class Profile:
     enabled: bool = False
     config: str = ""
     character: str = "Natural"
+    cleanup: str = "normal"
 
     def __post_init__(self):
         backend, _ = endpoint(self.original)
@@ -50,6 +52,7 @@ class Profile:
             raise ValueError("中継ポートは 1024〜65535 の数字で指定してください。")
         if self.port == backend:
             raise ValueError("元の音声合成先と中継には別のポートを使ってください。")
+        cleanup_name(self.cleanup)
         if character_name(self.character) != self.character:
             raise ValueError("キャラクター設定を確認してください。")
         if mode_name(self.mode) != self.mode or motion_name(self.motion) != self.motion:
@@ -72,9 +75,25 @@ class Profile:
         data = json.loads(path.read_text(encoding="utf-8"))
         if isinstance(data, dict):
             data.setdefault("character", "Natural")
+            data.setdefault("cleanup", "normal")
         if not isinstance(data, dict) or set(data) != set(asdict(cls())):
             raise ValueError("設定ファイルが不完全です。")
         return cls(**data)
+
+
+def save_preset(path, profile):
+    # Deliberate allowlist: never export the URL, port, client file or enabled state.
+    data = {key: getattr(profile, key) for key in ("mode", "motion", "character", "cleanup")}
+    atomic_write(path, json.dumps(data, indent=2).encode())
+
+
+def read_preset(path):
+    if path.stat().st_size > 4096:
+        raise ValueError("プリセットのサイズを確認してください。")
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or set(data) != {"mode", "motion", "character", "cleanup"}:
+        raise ValueError("SASAYAKI の演出プリセットを選んでください。")
+    return Profile(**data)
 
 
 def atomic_write(path, data, expected=None):
@@ -225,9 +244,9 @@ class Relay:
 
     def start(self, p):
         if self.server is not None:
-            self.server.configure(dict(mode=p.mode, motion=p.motion, character=p.character))
+            self.server.configure(dict(mode=p.mode, motion=p.motion, character=p.character, cleanup=p.cleanup))
             return
-        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion, character=p.character)
+        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion, character=p.character, cleanup=p.cleanup)
         threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
         self.server = server
         try:

@@ -3,6 +3,7 @@ import argparse
 from http.client import HTTPConnection, HTTPException
 import json
 
+from .interference import STRENGTHS, cleanup_name
 from .character import CHARACTERS, character_name
 from .gesture import MOTIONS, motion_name
 
@@ -52,7 +53,7 @@ def _request(port, changes=None):
         conn.close()
 
 
-def settings(port, mode=None, motion=None, character=None):
+def settings(port, mode=None, motion=None, character=None, cleanup=None):
     if not 1 <= port <= 65535:
         raise ValueError("Invalid port")
     changes = {}
@@ -63,6 +64,10 @@ def settings(port, mode=None, motion=None, character=None):
     if character is not None:
         changes["character"] = character_name(character)
     current = _request(port)
+    if cleanup is not None:
+        if "cleanup" not in current:
+            raise ValueError("Cleanup control requires SASAYAKI v0.9.3+")
+        changes["cleanup"] = cleanup_name(cleanup)
     if character is not None and current.get("character") not in CHARACTERS:
         raise ValueError("Character presets require SASAYAKI v0.9+")
     if motion is not None and current.get("motion") not in MOTIONS:
@@ -83,12 +88,13 @@ def main():
     parser.add_argument("mode", nargs="?", type=mode_name, choices=MODES)
     parser.add_argument("--motion", choices=MOTIONS, type=motion_name)
     parser.add_argument("--character", choices=CHARACTERS, type=character_name)
+    parser.add_argument("--cleanup", choices=STRENGTHS.values())
     parser.add_argument("--port", type=int, default=18086, help="SASAYAKI proxy port")
     args = parser.parse_args()
     try:
-        status = settings(args.port, args.mode, args.motion, args.character)
+        status = settings(args.port, args.mode, args.motion, args.character, args.cleanup)
         print("SASAYAKI", status["mode"], "motion", status.get("motion", "unavailable"),
-              "character", status.get("character", "unavailable"))
+              "character", status.get("character", "unavailable"), "cleanup", status.get("cleanup", "unavailable"))
     except (OSError, ValueError, HTTPException) as exc:
         parser.error(str(exc))
 

@@ -4,7 +4,13 @@ import numpy as np
 FRAME = 240  # 5 ms
 _WINDOW = np.hanning(4 * FRAME).astype("f")
 _RAMP = np.sin(np.linspace(0, np.pi / 2, 2*FRAME, dtype="f"))**2
-_FLOOR = .008  # approximately -42 dB, no hard cut
+STRENGTHS = {"オフ": "off", "標準": "normal", "強め": "strong"}
+
+
+def cleanup_name(value):
+    if value not in STRENGTHS.values():
+        raise ValueError("Choose off, normal or strong")
+    return value
 
 
 def _tone(block, *, leading=False):
@@ -57,16 +63,16 @@ def _tone(block, *, leading=False):
     return center * 50
 
 
-def _lower(y, start, end):
+def _lower(y, start, end, floor):
     # Both channels follow the same envelope; preserve sample positions.
     lo, hi = start * FRAME, end * FRAME
-    y[lo:hi] *= _FLOOR
+    y[lo:hi] *= floor
     if lo:
-        y[lo-len(_RAMP):lo] *= (1 - (1-_FLOOR)*_RAMP)[:, None]
-    y[hi:hi+len(_RAMP)] *= (_FLOOR + (1-_FLOOR)*_RAMP)[:, None]
+        y[lo-len(_RAMP):lo] *= (1 - (1-floor)*_RAMP)[:, None]
+    y[hi:hi+len(_RAMP)] *= (floor + (1-floor)*_RAMP)[:, None]
 
 
-def suppress(y, levels):
+def suppress(y, levels, floor=.008):
     """Return (interior count, matching leading tone). Work only in quiet gaps."""
     if len(levels) < 100:
         return 0, False
@@ -85,7 +91,7 @@ def suppress(y, levels):
             continue
         freq = _tone(y[start*FRAME:end*FRAME])
         if freq is not None:
-            _lower(y, start, end)
+            _lower(y, start, end, floor)
             tones.append(freq)
     # An identical chirp may precede the first syllable. Never use this
     # broader leading-edge rule without corroboration inside the same line.
@@ -94,6 +100,6 @@ def suppress(y, levels):
         if 14 <= end <= 60:
             freq = _tone(y[:end*FRAME], leading=True)
             if freq is not None and any(abs(freq-f) <= 100 for f in tones):
-                _lower(y, 0, end)
+                _lower(y, 0, end, floor)
                 return len(tones), True
     return len(tones), False

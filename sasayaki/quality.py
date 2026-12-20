@@ -2,7 +2,7 @@
 import numpy as np
 
 from .gesture import _EAR, _APPROACH
-from .interference import FRAME, suppress
+from .interference import FRAME, cleanup_name, suppress
 
 
 def _whisper(y, power, approach):
@@ -61,8 +61,9 @@ def _edge(y, levels, tail):
     return "fade"
 
 
-def finish(y, delivery=""):
+def finish(y, delivery="", cleanup="normal"):
     """Mutate only the renderer-owned output. Never trim, boost or re-synthesize."""
+    cleanup_name(cleanup)
     report = dict(head="clean", tail="clean", whisper="off", gain_db=0.)
     n = len(y)//FRAME
     if n < 2:
@@ -76,14 +77,15 @@ def finish(y, delivery=""):
 
     power = energy(y[:n*FRAME])
     levels = power.max(axis=1)
-    report["head"] = _edge(y, levels, False)
-    end = levels if len(y) == n*FRAME else energy(y[-n*FRAME:]).max(axis=1)
-    report["tail"] = _edge(y, end, True)
-    count, leading = suppress(y, levels)
-    if count:
-        report["interior"] = count
-    if leading:
-        report["head"] = "tone"
+    if cleanup != "off":
+        report["head"] = _edge(y, levels, False)
+        end = levels if len(y) == n*FRAME else energy(y[-n*FRAME:]).max(axis=1)
+        report["tail"] = _edge(y, end, True)
+        count, leading = suppress(y, levels, .001 if cleanup == "strong" else .008)
+        if count:
+            report["interior"] = count
+        if leading:
+            report["head"] = "tone"
     if delivery in (_EAR, _APPROACH):
         report["whisper"] = _whisper(y, power, delivery == _APPROACH)
     # Fixed gain across the line retains the dynamics and interaural ratio.

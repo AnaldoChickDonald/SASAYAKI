@@ -71,6 +71,14 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual((info.channels, info.samplerate, info.subtype), (2, 48000, "PCM_24"))
         self.assertEqual(self.proxy.sessions["default"].last_gesture, "secret")
 
+    def test_cleanup_control_and_timing(self):
+        port = self.proxy.server_port
+        self.addCleanup(settings, port, cleanup="normal")
+        self.assertEqual(settings(port, cleanup="strong")["cleanup"], "strong")
+        self.assertEqual(self.call(dict(input="テストです。"))[0], 200)
+        self.assertNotIn("cleanup", self.backend.payload)
+        self.assertEqual(set(settings(port)["timing_ms"]), {"tts","sasayaki"})
+
     def test_live_modes(self):
         port = self.proxy.server_port
         self.addCleanup(setattr, self.proxy, "acting", False)

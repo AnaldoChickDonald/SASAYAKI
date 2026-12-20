@@ -6,6 +6,9 @@ from time import monotonic
 from uuid import uuid4
 
 from .core import POSES
+from .comparison import Comparison
+from .character import CHARACTERS
+from .interference import STRENGTHS
 
 
 INK = "#292236"
@@ -39,6 +42,10 @@ class Studio:
         window.title("SASAYAKI   /   定位と試聴")
         window.resizable(False, False)
         window.protocol("WM_DELETE_WINDOW", self.close)
+        self.comparison = Comparison()
+        self.selected = app.character.get()
+        self.strength = app.cleanup.get()
+        self.next_job = None
         self.path = self.playing = None
         self.live = app.relay.server.live_path if app.relay.server else None
         self.frame = None
@@ -99,13 +106,104 @@ class Studio:
         self.restart = button(controls, "正面からやり直す", self.reset)
         self.restart.pack(side="right")
         label(right, "次の台詞に位置と感情を引き継ぎます。").pack(anchor="w", pady=(10, 0))
-        label(right, "例  「照れ」 → 「相づち」 → 「続き」").pack(anchor="w")
+        examples = tk.Frame(right, bg="white")
+        examples.pack(fill="x", pady=6)
+        self.actions = []
+        for title, items in (("感情の持続", ("照れ", "相づち", "続き")),
+                             ("耳元と背後", ("内緒話", "相づち", "右耳へ"))):
+            b = button(examples, title, lambda seq=items: self.series(seq))
+            b.pack(side="left", padx=(0, 6))
+            self.actions.append(b)
+
+        panel = tk.Frame(window, bg=LIGHT, padx=14, pady=10)
+        panel.pack(fill="x", padx=22, pady=(10, 0))
+        first = tk.Frame(panel, bg=LIGHT)
+        first.pack(fill="x")
+        tk.Label(first, text="同じ原音で比較", bg=LIGHT, fg=INK,
+                 font=("Yu Gothic UI", 11, "bold")).pack(side="left", padx=(0, 8))
+        self.options = {}
+        def option(parent, name, fn):
+            b = button(parent, name, fn)
+            b.configure(bg="white", padx=8, pady=4)
+            b.pack(side="left", padx=3, expand=True, fill="x")
+            self.actions.append(b)
+            self.options[name] = b
+        option(first, "原音", lambda: self.compare(raw=True))
+        for key in STRENGTHS:
+            option(first, "補正" + key, lambda k=key: self.compare(strength=k))
+        option(first, "作り直す", self.renew)
+        second = tk.Frame(panel, bg=LIGHT)
+        second.pack(fill="x", pady=(7, 0))
+        for name in CHARACTERS:
+            option(second, name, lambda n=name: self.compare(character=n))
+        self.result = tk.Label(panel, bg=LIGHT, fg=MUTED, anchor="w",
+                               font=("Yu Gothic UI", 10), justify="left")
+        self.result.pack(fill="x", pady=(6, 0))
+        self.result.configure(text="上の台詞を正面から比較します。中継の設定や会話の続きには影響しません。")
         self.info = label(window, "", 10, ACCENT, True)
+        self.info.configure(wraplength=630)
         self.info.pack(fill="x", padx=22, pady=(12, 2))
         self.note = label(window, "試聴は小さめの音量です。会話中の位置には影響しません。")
+        self.note.configure(wraplength=630)
         self.note.pack(fill="x", padx=22, pady=(0, 16))
         self.reset()
         self.poll()
+
+    def series(self, names):
+        if self.app.busy or not self.app.relay.server:
+            return
+        self.reset()
+        self.advance(names)
+
+    def advance(self, names):
+        self.next_job = None
+        self.fill(names[0])
+        self.app.preview(self, sequence=names[1:])
+
+    def schedule(self, remaining, seconds):
+        if remaining:
+            self.next_job = self.window.after(int(seconds*1000)+330, self.advance, remaining)
+
+    def renew(self):
+        if not self.app.busy:
+            self.comparison.clear()
+            self.compare()
+
+    def compare(self, *, character=None, strength=None, raw=False):
+        app = self.app
+        server = app.relay.server
+        if app.busy or not server:
+            return
+        app.silence()
+        app.cancel_preview = False
+        self.selected = character or self.selected
+        self.strength = strength or self.strength
+        line = self.text.get("1.0", "end-1c")
+        request = self.request.get()
+        def done(result):
+            if app.studio is not self or app.cancel_preview:
+                return
+            wav, path, quality, synthesis, render = result
+            app.play_buffer(wav)
+            if path:
+                self.show(path, True)
+            else:
+                self.map.delete("marker")
+                self.map.delete("route")
+                self.position.configure(text="原音   ·   定位処理なし")
+            for name, b in self.options.items():
+                on = name == "原音" if raw else name in (self.selected, "補正"+self.strength)
+                b.configure(bg=ACCENT if on else "white", fg="white" if on else ACCENT)
+            source = "原音を再利用" if synthesis is None else f"合成 {synthesis:.0f} ms"
+            target = "原音" if raw else f"{self.selected} ・ 補正{self.strength} ・ 処理 {render:.1f} ms"
+            if quality and quality.get("interior"):
+                target += f" ・ 高音抑制 {quality['interior']}件"
+            self.result.configure(text=f"{target}    /    {source}")
+            app.note("比較再生中です。別のボタンを押すと同じ台詞を最初から再生します。")
+
+        app.run(lambda: self.comparison.prepare(server, line, request, self.selected,
+                                                 STRENGTHS[self.strength], raw=raw), done)
+        app.note("比較音声を準備しています…")
 
     def fill(self, name):
         text, request = EXAMPLES[name]
@@ -119,6 +217,11 @@ class Studio:
         if self.app.busy:
             return
         self.app.silence()
+        self.comparison.clear()
+        self.selected = self.app.character.get()
+        self.strength = self.app.cleanup.get()
+        for button in self.options.values():
+            button.configure(bg="white", fg=ACCENT)
         self.session = uuid4().hex
         self.turn = 0
         self.path = None
@@ -159,21 +262,29 @@ class Studio:
             self.frame = self.window.after(40, self.tick)
 
     def stop(self):
+        if self.next_job is not None:
+            self.window.after_cancel(self.next_job)
+            self.next_job = None
         if self.frame is not None:
             self.window.after_cancel(self.frame)
             self.frame = self.playing = None
             self.position.configure(text="停止   ·   " + PLACES[self.path["end"]])
 
-    def poll(self):
-        server = self.app.relay.server
-        active = server is not None and not self.app.busy
+    def refresh_actions(self):
+        active = self.app.relay.server is not None and not self.app.busy
+        for b in self.actions:
+            b.configure(state="normal" if active else "disabled")
         self.listen.configure(state="normal" if active else "disabled",
                               text="次を試聴" if self.turn else "試聴する")
         self.restart.configure(state="disabled" if self.app.busy else "normal")
+
+    def poll(self):
+        self.refresh_actions()
+        server = self.app.relay.server
         self.current.configure(text="中継停止中")
         if server:
-            acting, motion, character = server.settings()
-            self.current.configure(text=f"{'Emotion' if acting else 'Standard'}   /   {character}   /   {motion}")
+            acting, motion, character, cleanup = server.settings()
+            self.current.configure(text=f"{'Emotion' if acting else 'Standard'}   /   {character}   /   {motion}   /   {cleanup}")
             path = server.live_path
             if path is not self.live:
                 self.live = path
@@ -184,5 +295,6 @@ class Studio:
 
     def close(self):
         self.app.silence()
+        self.comparison.clear()
         self.app.studio = None
         self.window.destroy()

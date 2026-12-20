@@ -9,15 +9,17 @@ import soundfile as sf
 from .core import RATE, Scene
 from .gesture import validate_gesture
 from .quality import finish
+from .interference import cleanup_name
 
 
-def binaural_tts(synthesize, *, scene=None, acting=False):
+def binaural_tts(synthesize, *, scene=None, acting=False, cleanup="normal"):
     """Wrap a synth(text, ...) returning WAV bytes or (PCM, Hz).
 
     The wrapper consumes request locally and returns the same kind of result.
     Enable acting only with a synth that accepts instructions as a keyword.
     State advances after encoding. Use Scene directly to wait for playback.
     """
+    cleanup_name(cleanup)
     if scene is None:
         scene = Scene()
 
@@ -32,12 +34,12 @@ def binaural_tts(synthesize, *, scene=None, acting=False):
                 if bound is None or "instructions" not in bound.arguments:
                     applied = kwargs["instructions"] = instruction
         result = synthesize(text, *args, **kwargs)
-        return render_result(result, scene, text, request, sasayaki_gesture, applied)
+        return render_result(result, scene, text, request, sasayaki_gesture, applied, cleanup)
 
     return speak
 
 
-def render_result(result, scene, text, request, sasayaki_gesture, applied):
+def render_result(result, scene, text, request, sasayaki_gesture, applied, cleanup="normal"):
     wav = isinstance(result, (bytes, bytearray))
     if wav:
         with sf.SoundFile(BytesIO(result)) as src:
@@ -51,7 +53,7 @@ def render_result(result, scene, text, request, sasayaki_gesture, applied):
             audio = audio.astype("float32") / 32768
     y = scene.render(audio, rate, request=request, reply=text, commit=False,
                      gesture=sasayaki_gesture, delivery=applied, comfort=True)
-    quality = finish(y, applied)
+    quality = finish(y, applied, cleanup)
     if wav:
         out = BytesIO()
         sf.write(out, y, RATE, format="WAV", subtype="PCM_24")

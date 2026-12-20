@@ -11,8 +11,9 @@ from tkinter import filedialog, messagebox, ttk
 
 from uuid import uuid4
 from .character import CHARACTERS
+from .interference import STRENGTHS
 from .studio import Studio
-from .desktop import Profile, Relay, discover, link, read_config, restore
+from .desktop import read_preset, save_preset, Profile, Relay, discover, link, read_config, restore
 
 BG = "#F6F5F8"
 INK = "#201F31"
@@ -30,7 +31,7 @@ class App:
         self.studio = None
         self.cancel_preview = False
         self.busy = False
-        root.title("SASAYAKI  •  立体音響")
+        root.title("SASAYAKI 0.9.3  •  立体音響")
         root.configure(bg=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -41,7 +42,7 @@ class App:
         style.configure("TCombobox", padding=5, arrowsize=14)
         style.map("TCombobox", fieldbackground=[("readonly", "white")])
         header = tk.Frame(root, bg=BG)
-        header.pack(fill="x", padx=24, pady=(16, 10))
+        header.pack(fill="x", padx=24, pady=(10, 6))
         wave = tk.Canvas(header, width=40, height=40, bg=BG, highlightthickness=0)
         wave.pack(side="left")
         for i, height in enumerate([4, 10, 16, 7, 12, 5]):
@@ -53,9 +54,15 @@ class App:
                               font=("Yu Gothic UI", 10, "bold"))
         self.badge.pack(side="right")
         self.buttons = []
+        menu = tk.Menu(root)
+        presets = tk.Menu(menu, tearoff=False)
+        presets.add_command(label="演出設定を保存…", command=lambda: self.preset_file(True))
+        presets.add_command(label="演出設定を読み込む…", command=lambda: self.preset_file(False))
+        menu.add_cascade(label="プリセット", menu=presets)
+        root.configure(menu=menu)
 
         def panel(title):
-            f = tk.Frame(root, bg="white", padx=17, pady=12)
+            f = tk.Frame(root, bg="white", padx=17, pady=8)
             f.pack(fill="x", padx=24, pady=(0, 10))
             label(f, title, bold=True).pack(anchor="w")
             return f
@@ -74,6 +81,7 @@ class App:
 
         self.url = tk.StringVar(value=self.saved.original)
         self.port = tk.StringVar(value=str(self.saved.port))
+        self.cleanup = tk.StringVar(value=next(k for k,v in STRENGTHS.items() if v == self.saved.cleanup))
         self.character = tk.StringVar(value=self.saved.character)
         self.mode = tk.StringVar(value=self.saved.mode)
         self.motion = tk.StringVar(value=next(k for k,v in MOVES.items() if v == self.saved.motion))
@@ -101,6 +109,9 @@ class App:
         label(row, "性格").pack(side="left")
         ttk.Combobox(row, textvariable=self.character, values=CHARACTERS, width=11,
                      state="readonly").pack(side="left", padx=(6, 10))
+        ttk.Combobox(row, values=tuple(STRENGTHS), width=6, textvariable=self.cleanup,
+                     state="readonly").pack(side="right")
+        label(row, "異音補正").pack(side="right", padx=(6, 4))
         self.hint = label(row, "")
         self.hint.pack(side="left")
         self.character.trace_add("write", self.describe)
@@ -137,6 +148,8 @@ class App:
         self.delivery.pack(anchor="w")
         self.quality = label(third, "")
         self.quality.pack(anchor="w")
+        self.timing = label(third, "")
+        self.timing.pack(anchor="w")
         self.sound = None
         self.monitor()
         self.status = tk.Label(root, bg=BG, fg=MUTED, font=("Yu Gothic UI", 10),
@@ -146,12 +159,39 @@ class App:
         if auto:
             root.after(80, self.initial)
 
+    def performance(self):
+        return dict(character=self.character.get(), mode=self.mode.get(),
+                    motion=MOVES[self.motion.get()], cleanup=STRENGTHS[self.cleanup.get()])
+
+    def preset_file(self, save):
+        chooser = filedialog.asksaveasfilename if save else filedialog.askopenfilename
+        name = chooser(title="演出プリセット", defaultextension=".sasayaki",
+                       filetypes=[("SASAYAKI", "*.sasayaki")])
+        if not name:
+            return
+        try:
+            path = Path(name)
+            if path.suffix.lower() != ".sasayaki":
+                raise ValueError("拡張子 .sasayaki のファイルを指定してください。")
+            if save:
+                save_preset(path, Profile(**self.performance()))
+                self.note("演出設定だけを保存しました。接続情報・音声は含みません。")
+            else:
+                preset = read_preset(path)
+                self.mode.set(preset.mode)
+                self.character.set(preset.character)
+                self.motion.set(next(k for k,v in MOVES.items() if v == preset.motion))
+                self.cleanup.set(next(k for k,v in STRENGTHS.items() if v == preset.cleanup))
+                self.note("演出設定を読み込みました。内容を確認して開始または適用してください。")
+        except Exception as exc:
+            self.note(str(exc), True)
+
     def describe(self, *_):
-        self.hint.configure(text={"Natural": "従来の動き。声の種類は変わりません",
+        self.hint.configure(text={"Natural": "自然な寄り引き",
                                   "Shy": "照れると少し大きく身を引く",
                                   "Cheerful": "喜ぶと弾むように身を乗り出す",
                                   "Gentle": "気遣うときにゆっくり寄る",
-                                  "Intimate": "嬉しいときや寄り添うときに深く近づく"}[self.character.get()])
+                                  "Intimate": "深めに身を寄せる"}[self.character.get()])
 
     def open_studio(self):
         if self.studio is None:
@@ -180,6 +220,9 @@ class App:
             if q["gain_db"]:
                 parts.append(f'{q["gain_db"]:.1f} dB')
         self.quality.configure(text="音声チェック    " + ("  /  ".join(parts) or ("補正なし" if q else "—")))
+        timing = server.timing if server else None
+        self.timing.configure(text=(f"直近の中継    音声合成 {timing['tts']:.1f} ms    音響 {timing['sasayaki']:.1f} ms"
+                                    if timing else "直近の中継    —"))
         self.root.after(400, self.monitor)
 
     def silence(self):
@@ -190,11 +233,17 @@ class App:
             ctypes.windll.winmm.PlaySoundW(None, None, 0)
             self.sound = None
 
-    def preview(self, room=None):
+    def play_buffer(self, wav):
+        self.sound = ctypes.create_string_buffer(wav)
+        if not ctypes.windll.winmm.PlaySoundW(ctypes.cast(self.sound, ctypes.c_void_p), None, 7):
+            self.sound = None
+            raise ValueError("再生できません。Windows の音声出力を確認してください。")
+
+    def preview(self, room=None, sequence=()):
         if self.busy or not self.relay.server:
             return
         if self.relay.server.settings() != (self.mode.get() == "Emotion", MOVES[self.motion.get()],
-                                            self.character.get()):
+                                            self.character.get(), STRENGTHS[self.cleanup.get()]):
             self.note("先に「設定を適用」を押してください。")
             return
         self.silence()
@@ -212,16 +261,15 @@ class App:
             if self.cancel_preview or (room and room is not self.studio):
                 self.note("試聴を停止しました。")
                 return
-            self.sound = ctypes.create_string_buffer(wav)
-            if not ctypes.windll.winmm.PlaySoundW(ctypes.cast(self.sound, ctypes.c_void_p), None, 7):
-                self.sound = None
-                raise ValueError("再生できません。Windows の音声出力を確認してください。")
+            self.play_buffer(wav)
             if room:
                 room.turn += 1
             if self.studio and options:
                 scene = self.relay.server.previews.get(options["session"])
                 if scene:
                     self.studio.show(scene.last_path, True)
+                    if room:
+                        room.schedule(sequence, scene.last_path["seconds"])
             self.note(preset + " の試聴を開始しました。会話中の位置や感情には影響しません。")
 
         self.run(lambda: self.relay.preview(preset, **options), play)
@@ -250,6 +298,8 @@ class App:
             self.studio.note.configure(text=text.splitlines()[0][:60])
 
     def refresh(self):
+        if self.studio:
+            self.studio.refresh_actions()
         active = self.relay.server is not None
         self.badge.configure(text="接続中" if active else "停止中",
                              bg="#DCF3E8" if active else "#E8E5EF", fg="#196451" if active else MUTED)
@@ -303,8 +353,7 @@ class App:
             if not self.port.get().isdigit():
                 raise ValueError("中継ポートを数字で入力してください。")
             p = replace(self.saved, original=self.url.get().strip(), port=int(self.port.get()),
-                        mode=self.mode.get(), motion=MOVES[self.motion.get()],
-                        character=self.character.get())
+                        **self.performance())
         except ValueError as exc:
             self.note(str(exc), True)
             return
@@ -323,7 +372,7 @@ class App:
                     enabled.save(self.state)
                 except Exception:
                     if old:
-                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1], character=before[2]))
+                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1], character=before[2], cleanup=before[3]))
                     else:
                         self.relay.stop()
                     raise
@@ -403,7 +452,10 @@ def main():
         try:
             with TemporaryDirectory() as folder:
                 app = App(root, Path(folder) / "test.json", auto=False)
+                app.open_studio()
+                app.studio.window.withdraw()
                 root.update_idletasks()
+                app.studio.close()
                 audio_check()
                 app.close()
         except Exception:
