@@ -9,6 +9,10 @@
 - SASAYAKI contributors extracted Data.IR in its original order and converted it to float32 NumPy format (sasayaki/ku100_025_48k.npy). The converted data and bundled processed demos demo/front.wav and demo/back.wav (filtering and movement applied to our synthetic chime) are distributed under the same CC BY-SA 3.0 license.
 - 測定データおよび上記加工デモを再配布する際は作者、出典、変更内容、ライセンスを表示し、改変版も同じ条件で共有してください。独自の音源の権利や利用条件は個別に確認してください。
 
+## Irodori Voice Demo
+
+[demo/voices のクレジットと生成条件](demo/voices/README.md) を参照してください。比較用 WAV とその連続試聴版は CC BY-SA 3.0 です。原音は新規の AI 合成音声です。Standard と Emotion には上記 KU100 の加工を含みます。モデルや既存の話者素材は含みません。
+
 ## Dependencies
 
 実行時には pip で以下のパッケージをインストールします。各プロジェクトのライセンスが適用されます。

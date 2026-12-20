@@ -39,7 +39,7 @@ class DistributionTests(unittest.TestCase):
                 np.testing.assert_allclose(audio, expected, atol=5e-6)
 
     def test_document_links(self):
-        for filename in ("README.md", "README.en.md", "AGENTS.md", "PERFORMANCE.md", "WINDOWS.md", "NOTICES.md"):
+        for filename in ("README.md", "README.en.md", "AGENTS.md", "PERFORMANCE.md", "WINDOWS.md", "demo/voices/README.md", "NOTICES.md"):
             md = (ROOT / filename).read_text(encoding="utf-8")
             for link in re.findall(r"\]\(([^)]+)\)", md):
                 if not link.startswith(("https://", "#")):

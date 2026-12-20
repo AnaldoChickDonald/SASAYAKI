@@ -12,6 +12,10 @@ If you have the Windows x64 package, extract the entire ZIP and open **SASAYAKI.
 
 Start the local Irodori server first. Check the original speech URL and select **診断して開始**. The launcher checks the model list, relay port and stereo rendering without opening the microphone. Copy the new URL into the speech settings or explicitly select a supported JSON file. Keep the launcher running during use. Select **元の接続先に戻す** before removing the portable folder. This restores the linked JSON field after confirmation, or copies the original URL for you to paste back manually. Merely closing the launcher stops the relay. See [Windows instructions in Japanese](WINDOWS.md).
 
+## Comparing voices
+
+Open [demo/voices/index.html](demo/voices/index.html) from the extracted archive. Use headphones to compare the original mono Irodori speech, the same recording processed in Standard and a new synthesis with Emotion's automatic delivery instruction. The four scenes use a newly synthesized voice and active motion. [Audio credits and comparison notes](demo/voices/README.md) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
 ## Listen first
 
 Unzip the repository and open [demo/index.html](demo/index.html) in your browser. Start with the volume low. Switch between [the original](demo/source.wav), [the front path](demo/front.wav) and [the rear path](demo/back.wav) at the same playback position. Both paths travel from the right ear to the left in 6.5 seconds. Compare the midpoint around 3.25 seconds. The eight-second chime and air sound is synthesized in [Python](examples/demo.py).
