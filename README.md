@@ -65,6 +65,32 @@ sasayaki demo/source.wav cross.wav --position right-ear --to left-ear --via back
 
 ## 会話に組み込む
 
+### 合成関数を一度包む
+
+Irodori 等の既存の同期関数が WAV バイト列か `(音声配列, サンプルレート)` を返す場合、会話の開始時に一度だけ次のように設定します。
+
+```python
+from sasayaki import binaural_tts
+
+speak = binaural_tts(synthesize)  # アプリが使っている合成関数
+first = speak("ここだけの話だよ。")
+second = speak("うん、聞いてるよ。", request="左耳に来て")
+```
+
+返答文だけが合成関数に渡ります。省略可能な request は位置判定用です。WAV 入力は WAV バイト列、配列入力（正規化浮動小数点または int16）は float32 配列とサンプルレートの組で返ります。再生先は48 kHz・2チャンネルに設定します。生成成功時に状態が進むため、再生中断に対応する場合は下の Scene を使います。
+
+[既存の Irodori サーバーで試す例](examples/irodori.py) は /v1/audio/speech 互換の WAV 応答用です。URL・モデル・声は利用中の値に合わせてください。合成サーバーは別途起動します。
+
+```sh
+python examples/irodori.py --url http://127.0.0.1:8080/v1/audio/speech --model MODEL --voice VOICE --folder turns --turn "どうしたの" "内緒だよ。" --turn "左耳に来て" "うん。"
+```
+
+### 自発的な動き
+
+`scene.render(x, sr, request=聞き手の指示, reply=返答文)` でも利用できます。正面で0.9秒以上の返答が対象です。日本語の表現から照れ・笑いで少し引き、内緒話・眠気で少し寄ります。最大2.6秒で元に戻り、次の2返答は休みます。明示した位置、引用、疑問文などでは抑制します。「動かないで」で停止し「動いていい」で再開します。`Scene(gestures=False)` で無効化できます。音声だけから感情は推定しません。
+
+### 発話ごとに制御する
+
 会話ごとに一つの `Scene` を作り、音声合成エンジンが出力した発話を一つずつ渡します。位置を変える指示がなければ、次の台詞も同じ場所から聞こえます。
 
 ```python
@@ -105,7 +131,7 @@ python examples/conversation.py turns --turn "左耳に来て" demo/source.wav -
 
 ## 音響と制約
 
-左右への到達時間の差、頭による音の遮り、距離に応じた音色と反射を計算で近似します。ピッチと話速は操作しません。前後や距離の感じ方は耳の形や再生環境によって変わります。
+標準で TH Köln の KU100 実測データ（25 cm・水平360方向）を使い、距離や反射を計算で補います。従来の近似モデルは `hrir="synthetic"` または `--hrir synthetic` で選べます。ピッチと話速は操作しません。前後や距離の感じ方は耳の形や再生環境によって変わります。
 
 任意で `--hrir table.npy` または `Scene(hrir="table.npy")` に信頼できる外部の頭部インパルス応答を指定できます。48 kHz、浮動小数点、形状 `(360, 2, 128)`、チャンネル順は左・右、0度が正面、90度が左、270度が右、基準遅延25サンプルです。SOFA の直接入力には対応していません。
 
@@ -122,4 +148,4 @@ python examples/demo.py
 
 ## ライセンス
 
-[MIT License](LICENSE) · [依存ライブラリと素材の扱い](NOTICES.md)
+コードは [MIT](LICENSE)、KU100 と加工デモは [CC BY-SA 3.0](NOTICES.md) · [依存ライブラリと素材の扱い](NOTICES.md)

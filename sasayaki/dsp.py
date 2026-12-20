@@ -30,7 +30,9 @@ def _synthetic():
 
 @lru_cache(maxsize=3)
 def _filters(bank):
-    h = _synthetic() if bank is None else np.load(Path(bank), allow_pickle=False)
+    if bank is None:
+        bank = Path(__file__).with_name("ku100_025_48k.npy")
+    h = _synthetic() if bank == "synthetic" else np.load(Path(bank), allow_pickle=False)
     if not isinstance(h, np.ndarray) or h.shape != (360, 2, 128) or h.dtype.kind != "f":
         raise ValueError("Expected a floating-point (360, 2, 128) HRIR table")
     h = h.astype("f", copy=True)

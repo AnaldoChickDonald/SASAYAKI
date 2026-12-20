@@ -6,6 +6,7 @@ import numpy as np
 import soxr
 
 from .dsp import RATE, _convolve, _filters
+from .gesture import gesture_for, hold_position
 from .position import placement, travel_route
 
 # Azimuth clockwise from the listener, proximity, room contribution.
@@ -36,8 +37,8 @@ def _mono(samples):
 
 
 def _bank(path):
-    if path is None:
-        return None
+    if path is None or path == "synthetic":
+        return path
     p = Path(path).resolve()
     if p.suffix.lower() != ".npy" or p.stat().st_size > 1_000_000:
         raise ValueError("Expected a 48 kHz .npy HRIR table under 1 MB")
@@ -69,7 +70,7 @@ def _trajectory(start, target, via):
     return a, b, near, dest, room, mix, route
 
 
-def _blocks(read, size, voiced_end, start, target, via, seconds, bank):
+def _blocks(read, size, voiced_end, start, target, via, seconds, bank, gesture=""):
     a, b, near, dest, room, mix, route = _trajectory(start, target, via)
     duration = _duration(size, voiced_end, seconds)
     for offset in range(0, size, BLOCK):
@@ -85,6 +86,9 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank):
         if route:
             proximity -= (1.2 if route == "back" else .88)*np.sin(np.pi*u)**2
         proximity += .055*np.sin(2*np.pi*t/(3.6*RATE))*np.maximum(0., proximity)
+        if gesture:
+            phase = np.clip(t / min(size - 1, RATE * 2.6), 0, 1)
+            proximity += (.18 if gesture == "lean_in" else -.14) * np.sin(np.pi * phase)**2
         standing = room+(mix-room)*u if room or mix else None
         y = _convolve(x, angle, proximity, bank=bank, standing=standing, route=route)[PAD:PAD+n]
         # Linked soft ceiling. Don't normalize each block or each ear separately.
@@ -102,6 +106,10 @@ def _last_voice(x):
 def render(samples, rate=RATE, *, position="front", to=None, via="front",
            seconds=None, hrir=None):
     """Convert a complete utterance to (frames, 2) float32 at 48 kHz."""
+    return _render(samples, rate, position, to, via, seconds, hrir, "")
+
+
+def _render(samples, rate, position, to, via, seconds, hrir, gesture):
     x = _mono(samples)
     if not 8000 <= rate <= 192000:
         raise ValueError("Supported input rates: 8000–192000 Hz")
@@ -110,18 +118,23 @@ def render(samples, rate=RATE, *, position="front", to=None, via="front",
     if not len(x):
         raise ValueError("Clip too short")
     chunks = _blocks(lambda a,b: x[a:b], len(x), _last_voice(x), position,
-                     position if to is None else to, via, seconds, _bank(hrir))
+                     position if to is None else to, via, seconds, _bank(hrir), gesture)
     return np.concatenate(list(chunks))
 
 
 class Scene:
     """Render successive TTS utterances. State is local to this object."""
-    def __init__(self, position="front", *, hrir=None):
+    def __init__(self, position="front", *, hrir=None, gestures=True):
         if position not in POSES:
             raise ValueError("Unknown position")
         self.position = position
         self.side = "left" if position.startswith("left") else "right"
         self.hrir = _bank(hrir)
+        self.gestures = gestures
+        self.last_gesture = ""
+        self._rest = 0
+        self._still = False
+        self._pending = None
 
     def resolve(self, request):
         move = placement(request)
@@ -139,13 +152,20 @@ class Scene:
             return side+("-close" if self.position.endswith("-side") else "-ear")
         return "near" if move.kind == "near" else "far"
 
-    def render(self, samples, rate=RATE, *, request="", to=None, via=None,
+    def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
                seconds=None, commit=True):
         """Use commit=False to preview. Call commit() after successful playback."""
         target = self.resolve(request) if to is None else to
         route = via or travel_route(request) or "front"
-        y = render(samples, rate, position=self.position, to=target, via=route,
-                   seconds=seconds, hrir=self.hrir)
+        self._pending = None
+        still = hold_position(request, self._still)
+        gesture = ""
+        if (self.gestures and reply and not still and not self._rest
+                and self.position == target == "front" and to is None
+                and not placement(request) and len(samples) >= .9 * rate):
+            gesture = gesture_for(request, reply)
+        y = _render(samples, rate, self.position, target, route, seconds, self.hrir, gesture)
+        self._pending = (target, still, gesture)
         if commit:
             self.commit(target)
         return y
@@ -153,6 +173,12 @@ class Scene:
     def commit(self, target):
         if target not in POSES:
             raise ValueError("Unknown position")
+        if self._pending and self._pending[0] == target:
+            _, self._still, self.last_gesture = self._pending
+            self._rest = 2 if self.last_gesture else max(0, self._rest - 1)
+        else:
+            self.last_gesture = ""
+        self._pending = None
         self.position = target
         if target.startswith(("left-", "right-")):
             self.side = target.split("-")[0]

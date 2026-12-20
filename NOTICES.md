@@ -1,6 +1,15 @@
 # SASAYAKI · 素材と依存ライブラリ
 
-SASAYAKI のソース、説明書、試聴ページと同梱の WAV 3点には [MIT License](LICENSE) を適用します。[デモ生成スクリプト](examples/demo.py) は正弦波と固定シードの乱数からチャイムと風の音を作ります。録音した声、音声モデル、実測した頭部インパルス応答は配布物に含みません。
+コード、説明書、試聴プレーヤーと原音 source.wav は [MIT](LICENSE) です。以下の測定データと同梱の加工デモは別条件です。
+
+## KU100 · CC BY-SA 3.0 Unported
+
+- HRIR (HRIR_CIRC360_NF025), Johannes M. Arend, Technische Hochschule Koeln, Germany. Neumann KU100, 25 cm, horizontal circle, 48 kHz. Original metadata license “CC 3.0 BY-SA”.
+- [Measurement project](https://audiogroup.web.th-koeln.de/ku100nfhrir.html) · [Original SOFA file](https://sofacoustics.org/data/database/thk/HRIR_CIRC360_NF025.sofa) · [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/)
+- SASAYAKI contributors extracted Data.IR in its original order and converted it to float32 NumPy format (sasayaki/ku100_025_48k.npy). The converted data and bundled processed demos demo/front.wav and demo/back.wav (filtering and movement applied to our synthetic chime) are distributed under the same CC BY-SA 3.0 license.
+- 測定データおよび上記加工デモを再配布する際は作者、出典、変更内容、ライセンスを表示し、改変版も同じ条件で共有してください。独自の音源の権利や利用条件は個別に確認してください。
+
+## Dependencies
 
 実行時には pip で以下のパッケージをインストールします。各プロジェクトのライセンスが適用されます。
 
@@ -10,4 +19,4 @@ SASAYAKI のソース、説明書、試聴ページと同梱の WAV 3点には [
 
 外部の音声や測定データを使う場合、利用と再配布の条件はそれぞれの提供元で確認してください。実行環境やネイティブライブラリをまとめて配布する場合も、各依存先の条件を確認してください。
 
-The code, documentation, player and three synthesized WAV files are distributed under the MIT License. Runtime dependencies are installed separately and retain their respective licenses. Bring your own audio or measurements with appropriate permission.
+Code, documentation, player and source.wav are MIT licensed. Runtime dependencies are installed separately and retain their respective licenses. Bring your own audio or measurements with appropriate permission.

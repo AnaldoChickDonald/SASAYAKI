@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sasayaki-audio"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline binaural speech rendering and WAV conversion"
 readme = "README.md"
-license = "MIT"
+license = "MIT AND CC-BY-SA-3.0"
 license-files = ["LICENSE", "NOTICES.md"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "soundfile>=0.12", "soxr>=0.5"]
@@ -17,3 +17,6 @@ sasayaki = "sasayaki.cli:main"
 
 [tool.setuptools]
 packages = ["sasayaki"]
+
+[tool.setuptools.package-data]
+sasayaki = ["ku100_025_48k.npy"]

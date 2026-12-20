@@ -11,7 +11,7 @@ def main():
     p.add_argument("--to", choices=POSITIONS, help="移動先（省略すると固定）")
     p.add_argument("--via", choices=("front", "back"), default="front", help="左右を横切る経路")
     p.add_argument("--seconds", type=float, help="移動秒数（省略すると音声長に合わせる）")
-    p.add_argument("--hrir", help="オプションの外部 HRIR ファイル (.npy)")
+    p.add_argument("--hrir", help="既定は KU100。外部 .npy または synthetic を指定可能")
     args = p.parse_args()
     if not args.to and args.seconds is not None:
         p.error("--seconds には --to が必要です")
