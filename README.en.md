@@ -6,6 +6,12 @@
 
 Turn a recording or synthesized line into a stereo WAV for headphones. Place a voice at either ear, step back to one side or move around the listener. Processing runs locally on the CPU.
 
+## Windows portable edition
+
+If you have the Windows x64 package, extract the entire ZIP and open **SASAYAKI.exe**. Keep the adjacent `_internal` directory. This edition bundles Python. The GitHub source archive does not include the executable.
+
+Start the local Irodori server first. Check the original speech URL and select **診断して開始**. The launcher checks the model list, relay port and stereo rendering without opening the microphone. Copy the new URL into the speech settings or explicitly select a supported JSON file. Keep the launcher running during use. Select **元の接続先に戻す** before removing the portable folder. This restores the linked JSON field after confirmation, or copies the original URL for you to paste back manually. Merely closing the launcher stops the relay. See [Windows instructions in Japanese](WINDOWS.md).
+
 ## Listen first
 
 Unzip the repository and open [demo/index.html](demo/index.html) in your browser. Start with the volume low. Switch between [the original](demo/source.wav), [the front path](demo/front.wav) and [the rear path](demo/back.wav) at the same playback position. Both paths travel from the right ear to the left in 6.5 seconds. Compare the midpoint around 3.25 seconds. The eight-second chime and air sound is synthesized in [Python](examples/demo.py).

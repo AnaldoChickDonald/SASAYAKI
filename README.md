@@ -8,6 +8,33 @@ SASAYAKI は、音声をヘッドホン向けのステレオに変換する Pyth
 
 会話アプリでは、利用者の指示文と合成済みの返答を `Scene` に渡します。「少し離れて」なら左右を保ったまま距離を取り、「続きは？」ならその場から話し続けます。音声認識や会話生成の仕組みは自由に選べます。
 
+## Windows でかんたんに始める
+
+Windows x64 用の **SASAYAKI-0.7.0-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+
+1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
+2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。
+3. 次回は音声サーバーを起動し、SASAYAKI.exe を開きます。中継中は画面を開いたまま使います。
+
+**元に戻すには**「元の接続先に戻す」を選びます。JSON 連携は確認後に元の URL に戻します。手動で接続した場合はコピーされた元の URL を貼り付けてから停止します。終了だけでは接続先は変わりません。
+
+[Windows の使い方と復元手順](WINDOWS.md) · [AI に導入を頼む](AGENTS.md)
+
+<details>
+<summary>ソースから Windows 版を作成する場合</summary>
+
+リポジトリ直下で Windows x64 の Python と Tk を使います。開発用にはインストール後の `sasayaki-desktop` でも起動できます。
+
+```powershell
+python -m venv .venv-pack
+.\.venv-pack\Scripts\python.exe -m pip install pyinstaller numpy soundfile soxr
+.\.venv-pack\Scripts\python.exe tools/build_windows.py
+```
+
+実行ファイルの自己診断後に dist 内に ZIP を作成します。以前の同名 ZIP は先に別の場所に保管します。配布前に [依存先の条件と同梱物](NOTICES.md) を確認してください。
+
+</details>
+
 ## Muse などの AI に頼む
 
 PC を操作できる AI に、初回はこのリポジトリの URL または展開したフォルダと、次のどちらかを伝えてください。手順は [AI 向け導入ガイド](AGENTS.md) にあります。

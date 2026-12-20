@@ -1,0 +1,48 @@
+"""Build a fresh portable Windows directory. Run from the repository root."""
+from importlib.metadata import distribution
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def build():
+    root = Path(__file__).resolve().parents[1]
+    version = re.search(r'^version = "([^"]+)"', (root / "pyproject.toml").read_text(), re.M)[1]
+    name = f"SASAYAKI-{version}-Windows-x64"
+    dist = root / "dist"
+    dist.mkdir(exist_ok=True)
+    if (dist / (name + ".zip")).exists():
+        raise FileExistsError("Move the previous ZIP before rebuilding")
+    stage = Path(tempfile.mkdtemp(dir=dist, prefix="win-"))
+    launcher = stage / "launch.py"
+    launcher.write_text("from sasayaki.launcher import main\nmain()\n", encoding="utf-8")
+    subprocess.run([sys.executable, "-m", "PyInstaller", "--onedir", "--windowed", "--noupx",
+                    "--name", "SASAYAKI", "--log-level", "WARN", "--paths", str(root),
+                    "--specpath", str(stage), "--distpath", str(stage), "--workpath", str(stage / "work"),
+                    "--collect-data", "sasayaki", "--collect-all", "_soundfile_data",
+                    "--hidden-import", "_cffi_backend", str(launcher)], cwd=root, check=True)
+    app = stage / "SASAYAKI"
+    subprocess.run([str(app / "SASAYAKI.exe"), "--self-test"], check=True, timeout=45)
+    for f in ("LICENSE", "NOTICES.md", "PERFORMANCE.md", "WINDOWS.md"):
+        shutil.copyfile(root / f, app / ("はじめに.txt" if f == "WINDOWS.md" else f))
+    licenses = app / "licenses"
+    licenses.mkdir()
+    shutil.copyfile(Path(sys.base_prefix) / "LICENSE.txt", licenses / "Python.txt")
+    for pkg in ("numpy", "soxr", "cffi", "pycparser", "soundfile", "typing_extensions", "pyinstaller"):
+        d = distribution(pkg)
+        for file in d.files:
+            if ".." in file.parts or not file.name.lower().startswith(("copying", "license", "notice")):
+                continue
+            target = licenses / file
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(d.locate_file(file), target)
+    result = shutil.make_archive(str(dist / name), "zip", stage, "SASAYAKI")
+    print(result)
+    print(app / "SASAYAKI.exe")
+
+
+if __name__ == "__main__":
+    build()

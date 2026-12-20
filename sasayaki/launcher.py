@@ -1,0 +1,309 @@
+"""SASAYAKI portable launcher. No admin rights or system audio changes."""
+from dataclasses import replace
+import os
+from pathlib import Path
+from queue import Queue
+import sys
+from threading import Thread
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+
+from .desktop import Profile, Relay, discover, link, read_config, restore
+
+BG = "#F6F5F8"
+INK = "#201F31"
+MUTED = "#635F73"
+ACCENT = "#8A3459"
+MOVES = {"標準": "normal", "控えめ": "subtle", "積極的": "active", "オフ": "off"}
+
+
+class App:
+    def __init__(self, root, state, auto=True):
+        self.root = root
+        self.state = state
+        self.saved = Profile.load(state)
+        self.relay = Relay()
+        self.busy = False
+        root.title("SASAYAKI  •  立体音響")
+        root.configure(bg=BG)
+        root.resizable(False, False)
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure(".", font=("Yu Gothic UI", 10), foreground=INK)
+        style.configure("TEntry", fieldbackground="white", padding=6)
+        style.configure("TCombobox", padding=5, arrowsize=14)
+        style.map("TCombobox", fieldbackground=[("readonly", "white")])
+        header = tk.Frame(root, bg=BG)
+        header.pack(fill="x", padx=24, pady=(16, 10))
+        wave = tk.Canvas(header, width=40, height=40, bg=BG, highlightthickness=0)
+        wave.pack(side="left")
+        for i, height in enumerate([4, 10, 16, 7, 12, 5]):
+            wave.create_line(4+i*6, 20-height, 4+i*6, 20+height,
+                             fill=ACCENT, width=3, capstyle="round")
+        tk.Label(header, text="SASAYAKI", font=("Segoe UI", 18, "bold"),
+                 bg=BG, fg=INK).pack(side="left", padx=8)
+        self.badge = tk.Label(header, bg="#E8E5EF", fg=MUTED, padx=12, pady=4,
+                              font=("Yu Gothic UI", 10, "bold"))
+        self.badge.pack(side="right")
+        self.buttons = []
+
+        def panel(title):
+            f = tk.Frame(root, bg="white", padx=17, pady=12)
+            f.pack(fill="x", padx=24, pady=(0, 10))
+            label(f, title, bold=True).pack(anchor="w")
+            return f
+
+        def label(frame, text, bold=False):
+            return tk.Label(frame, text=text, bg="white", fg=INK if bold else MUTED,
+                            font=("Yu Gothic UI", 11 if bold else 10, "bold" if bold else "normal"))
+
+        def button(frame, text, command, primary=False):
+            b = tk.Button(frame, text=text, relief="flat", borderwidth=0, cursor="hand2",
+                          font=("Yu Gothic UI", 10, "bold"), command=command,
+                          bg=ACCENT if primary else "#F1ECF2", fg="white" if primary else ACCENT,
+                          activebackground="#EAD4E0", padx=12, pady=5)
+            self.buttons.append(b)
+            return b
+
+        self.url = tk.StringVar(value=self.saved.original)
+        self.port = tk.StringVar(value=str(self.saved.port))
+        self.mode = tk.StringVar(value=self.saved.mode)
+        self.motion = tk.StringVar(value=next(k for k,v in MOVES.items() if v == self.saved.motion))
+        first = panel("1    今の音声合成先")
+        label(first, "Irodori を起動し、会話アプリにある元の URL と同じか確認してください。").pack(anchor="w")
+        row = tk.Frame(first, bg="white")
+        row.pack(fill="x", pady=(5, 10))
+        self.original = ttk.Entry(row, textvariable=self.url, width=50, font=("Segoe UI", 11))
+        self.original.pack(side="left", fill="x", expand=True)
+        button(row, "自動診断", self.check).pack(side="right", padx=(10, 0))
+        row = tk.Frame(first, bg="white")
+        row.pack(fill="x")
+        label(row, "声").pack(side="left")
+        for title, var, items, width in [("", self.mode, ("Standard", "Emotion"), 11),
+                                         ("動き", self.motion, tuple(MOVES), 8)]:
+            if title:
+                label(row, title).pack(side="left", padx=(14, 0))
+            ttk.Combobox(row, values=items, width=width, textvariable=var,
+                         state="readonly").pack(side="left", padx=(6, 0))
+        label(row, "中継ポート").pack(side="left", padx=(14, 6))
+        self.port_box = ttk.Entry(row, width=6, textvariable=self.port)
+        self.port_box.pack(side="left")
+        self.start = button(first, "診断して開始", lambda: self.check(True), True)
+        self.start.pack(fill="x", pady=(12, 0))
+        second = panel("2    会話アプリとつなぐ")
+        label(second, "開始後、下の URL を会話アプリの音声合成先に貼り付けます。").pack(anchor="w")
+        row = tk.Frame(second, bg="white")
+        row.pack(fill="x", pady=(5, 8))
+        self.target = tk.StringVar()
+        ttk.Entry(row, textvariable=self.target, state="readonly", width=44,
+                  font=("Segoe UI", 11)).pack(side="left", fill="x", expand=True)
+        self.copy = button(row, "URL をコピー", lambda: self.copy_url(self.saved.proxy))
+        self.copy.pack(side="right", padx=(10, 0))
+        row = tk.Frame(second, bg="white")
+        row.pack(fill="x")
+        self.connect = button(row, "設定 JSON で連携…", self.attach)
+        self.connect.pack(side="left")
+        self.undo = button(row, "元の接続先に戻す…", self.reset)
+        self.undo.pack(side="right")
+        self.status = tk.Label(root, bg=BG, fg=MUTED, font=("Yu Gothic UI", 10),
+                               justify="left", anchor="nw", height=3, width=65, wraplength=560)
+        self.status.pack(fill="x", padx=24, pady=(0, 8))
+        self.refresh()
+        if auto:
+            root.after(80, self.initial)
+
+    def initial(self):
+        if self.saved.enabled:
+            self.check(True)
+        elif self.state.exists():
+            self.check()
+        else:
+            self.run(discover, self.found)
+
+    def found(self, ports):
+        if len(ports) == 1:
+            self.url.set(f"http://127.0.0.1:{ports[0]}/v1/audio/speech")
+            self.check()
+        elif ports:
+            self.note("Irodori が複数あります。会話アプリで使用中の元の URL を入力してください。")
+        else:
+            self.note("Irodori が見つかりません。起動後、元の URL を入力して自動診断してください。", True)
+
+    def note(self, text, error=False):
+        self.status.configure(text=text, fg=ACCENT if error else MUTED)
+
+    def refresh(self):
+        active = self.relay.server is not None
+        self.badge.configure(text="接続中" if active else "停止中",
+                             bg="#DCF3E8" if active else "#E8E5EF", fg="#196451" if active else MUTED)
+        for b in self.buttons:
+            b.configure(state="disabled" if self.busy else "normal")
+        for field in (self.original, self.port_box):
+            field.configure(state="readonly" if self.saved.enabled or self.busy else "normal")
+        self.start.configure(text="設定を適用" if active else "診断して開始")
+        self.target.set(self.saved.proxy if self.saved.enabled else "")
+        if not active or self.saved.config:
+            self.connect.configure(state="disabled")
+        if not active:
+            self.copy.configure(state="disabled")
+        if not self.saved.enabled:
+            self.undo.configure(state="disabled")
+
+    def run(self, work, done):
+        self.busy = True
+        self.refresh()
+        self.note("音声サーバーと立体音響を確認しています…")
+        queue = Queue()
+
+        def worker():
+            try:
+                queue.put(work())
+            except Exception as exc:
+                queue.put(exc)
+
+        def finish():
+            if queue.empty():
+                self.root.after(60, finish)
+                return
+            result = queue.get()
+            self.busy = False
+            self.refresh()
+            try:
+                if isinstance(result, Exception):
+                    raise result
+                done(result)
+            except Exception as exc:
+                self.note(str(exc), True)
+            self.refresh()
+
+        Thread(target=worker, daemon=True).start()
+        finish()
+
+    def check(self, start=False):
+        try:
+            if not self.port.get().isdigit():
+                raise ValueError("中継ポートを数字で入力してください。")
+            p = replace(self.saved, original=self.url.get().strip(), port=int(self.port.get()),
+                        mode=self.mode.get(), motion=MOVES[self.motion.get()])
+        except ValueError as exc:
+            self.note(str(exc), True)
+            return
+
+        def done(names):
+            if start:
+                if not any("irodori" in name.lower() for name in names):
+                    if not messagebox.askyesno("音声合成先の確認", "Irodori を確認できません。指定したサーバーは WAV 対応の音声合成専用ですか？"):
+                        self.note("接続先を確認してください。")
+                        return
+                old = self.relay.server
+                before = old.settings() if old else None
+                self.relay.start(p)
+                try:
+                    enabled = replace(p, enabled=True)
+                    enabled.save(self.state)
+                except Exception:
+                    if old:
+                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1]))
+                    else:
+                        self.relay.stop()
+                    raise
+                self.saved = enabled
+            self.note("モデル  " + names[0][:44] + "\n音響テスト OK  /  48 kHz ステレオ  /  中継ポート OK\n" +
+                      ("中継中です。この画面を開いたままお使いください。" if self.relay.server else "元の URL を確認して「診断して開始」を押してください。"))
+
+        self.run(lambda: self.relay.diagnose(p), done)
+
+    def copy_url(self, value):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(value)
+        self.note("コピーしました。会話アプリの音声合成先に貼り付けてください。")
+
+    def attach(self):
+        filename = filedialog.askopenfilename(title="会話アプリを閉じて音声設定を選択", filetypes=[("JSON", "*.json")])
+        if not filename:
+            return
+        try:
+            path = Path(filename)
+            old = read_config(path)[2]
+            if old != self.saved.original:
+                raise ValueError("ファイルの URL が元の音声合成先と一致しません。変更していません。")
+            if messagebox.askyesno("音声合成先だけを変更", f"会話アプリを閉じてください。\n{path}\n\n{old}\n↓\n{self.saved.proxy}\n\n元の URL を控えて変更しますか？"):
+                self.saved = link(self.saved, path, self.state)
+                self.refresh()
+                self.note("設定しました。会話アプリを開き直してください。")
+        except Exception as exc:
+            self.note(str(exc), True)
+
+    def reset(self):
+        p = self.saved
+        if p.config:
+            prompt = f"会話アプリを閉じてください。\n{p.config}\n\n音声合成先を {p.original} に戻して中継を停止しますか？"
+        else:
+            self.copy_url(p.original)
+            prompt = (f"元の URL をコピーしました。\n\n{p.original}\n\n会話アプリの音声合成先に貼り付けて保存してください。"
+                      "\n戻し終わったら「はい」で中継を停止します。")
+        if not messagebox.askyesno("元の接続先に戻す", prompt):
+            return
+        try:
+            self.saved = restore(p, self.state)
+        except Exception as exc:
+            self.note(str(exc), True)
+            if messagebox.askyesno("自動復元できません", f"{exc}\n\n元の URL をコピーしますか？\n{p.original}"):
+                self.copy_url(p.original)
+                if messagebox.askyesno("手動復元の確認", "会話アプリの接続先を手動で戻しましたか？\n「はい」で連携を解除し、中継を終了します。"):
+                    self.saved = restore(replace(p, config=""), self.state)
+                else:
+                    return
+            else:
+                return
+        self.relay.stop()
+        self.refresh()
+        self.note("中継を停止しました。元の音声合成先をご利用ください。\n" + p.original)
+
+    def close(self):
+        if self.busy:
+            self.note("診断が終わってから閉じてください。")
+            return
+        if self.saved.enabled and not messagebox.askokcancel(
+                "SASAYAKI を終了", "終了すると中継が止まります。次回はこのアプリを開くと再接続します。\n直接 Irodori を使うには、先に「元の接続先に戻す」を選んでください。"):
+            return
+        self.relay.stop()
+        self.root.destroy()
+
+
+def main():
+    import msvcrt
+    root = tk.Tk()
+    root.withdraw()
+    if sys.argv[1:] == ["--self-test"]:
+        from tempfile import TemporaryDirectory
+        from .desktop import audio_check
+        try:
+            with TemporaryDirectory() as folder:
+                app = App(root, Path(folder) / "test.json", auto=False)
+                root.update_idletasks()
+                audio_check()
+                app.close()
+        except Exception:
+            raise SystemExit(1)
+        return
+    state = Path(os.environ["LOCALAPPDATA"]) / "SASAYAKI" / "desktop.json"
+    try:
+        state.parent.mkdir(parents=True, exist_ok=True)
+        with (state.parent / "desktop.lock").open("a+b") as lock:
+            lock.seek(0)
+            try:
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError:
+                messagebox.showinfo("SASAYAKI", "すでに起動しています。タスクバーを確認してください。")
+                return
+            App(root, state)
+            root.deiconify()
+            root.mainloop()
+    except Exception as exc:
+        messagebox.showerror("SASAYAKI", f"起動できません。保存した設定は上書きしていません。\n{state}\n{exc}")
+
+
+if __name__ == "__main__":
+    main()
