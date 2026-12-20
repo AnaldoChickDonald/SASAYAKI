@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SASAYAKI · 会話に、声の距離を。</title>
+<style>
+:root{color-scheme:light;--ink:#271e32;--wine:#893453;--grey:#675e70;--line:#e7dae1}
+*{box-sizing:border-box}
+body{margin:0;background:#fffcfa;color:var(--ink);font:16px/1.8 "Segoe UI","Yu Gothic UI",sans-serif}
+main{max-width:1100px;width:90%;margin:auto}
+nav,footer,.row,header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav,footer{padding:1.2rem 0;font-size:.9rem}
+nav{border-bottom:1px solid var(--line)}
+b{letter-spacing:.18em}
+a,button{color:var(--wine);text-underline-offset:.3em}
+button{background:transparent;border:1px solid var(--line);font:inherit;border-radius:2rem;padding:.24rem 1rem;cursor:pointer}
+button:hover,.cta:hover{box-shadow:0 0 0 3px #efdae4}
+header{padding:clamp(2rem,6vw,5rem) 0}
+.copy{flex:1 1 23rem}
+h1{font:600 clamp(2.5rem,5.5vw,4.3rem)/1.35 Georgia,"Yu Mincho",serif;letter-spacing:.015em;margin:.25em 0}
+p,footer{color:var(--grey)}
+p{max-width:34em;margin:.7rem 0 1.2rem}
+small{letter-spacing:.09em;font-weight:600;color:var(--wine)}
+.cta{display:inline-block;border-radius:3rem;background:var(--wine);color:white;padding:.7rem 1.55rem;font-weight:600;text-decoration:none}
+figure{flex:1 1 22rem;margin:0;border-radius:2rem;padding:1.5rem;text-align:center;background:radial-gradient(circle at 22% 48%,#f6cfd9,transparent 52%),linear-gradient(135deg,#fff2ed,#ebe7f4)}
+svg{display:block;width:100%;max-height:265px}
+figcaption{font-size:.92rem}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:2rem;border-block:1px solid var(--line);padding:2rem 0}
+h2{font-size:1.25rem;margin:.4em 0}
+article p{margin-bottom:.5rem}
+[lang=ja] .en,[lang=en] .ja{display:none}
+@media(max-width:650px){figure{padding:1rem}svg{max-height:185px}section{gap:1rem}nav .row{gap:.5rem}footer{justify-content:start}}
+</style>
+<main>
+<nav><b>SASAYAKI</b><div class="row"><a href="RELEASE_NOTES.md">0.9.4 RC</a><button type="button" id="lang">English</button></div></nav>
+<header>
+<div class="copy">
+<small>LOCAL BINAURAL AUDIO</small>
+<div class="ja">
+<h1>会話に、<br>声の距離を。</h1>
+<p>「ここだけの話」と言いながら、正面からそっと左耳へ。いつもの合成音声に、会話に合わせた動きと距離感を添えます。</p>
+<a class="cta" href="demo/voices/index.html">イヤホンで聴き比べる　→</a>
+<p>両耳に着け、小さめの音量でお試しください。</p>
+</div>
+<div class="en">
+<h1>Hear a voice<br>lean closer.</h1>
+<p>As a secret unfolds, a voice moves from in front of you to your left ear. Add motion and distance to speech from your local synthesizer.</p>
+<a class="cta" href="demo/voices/index.html">Listen to Japanese samples →</a>
+<p>Use headphones and start at low volume.</p>
+</div>
+</div>
+<figure>
+<svg viewBox="0 0 400 260" fill="none" aria-hidden="true">
+<g stroke="#895174" opacity=".35"><circle cx="200" cy="145" r="118"/><circle cx="200" cy="145" r="86"/><circle cx="200" cy="145" r="54"/></g>
+<path d="M200 27C97 27 53 137 136 145" stroke="#943558" stroke-width="3" stroke-dasharray="4 7" stroke-linecap="round"/>
+<circle cx="200" cy="27" r="7" stroke="#943558" stroke-width="3" fill="#fff"/>
+<circle cx="136" cy="145" r="17" fill="#943558" opacity=".17"/><circle cx="136" cy="145" r="8" fill="#943558"/>
+<g stroke="#30263e" stroke-width="5" stroke-linecap="round">
+<path d="M160 151V137a40 40 0 0 1 80 0v14"/><path d="M165 140v22m70-22v22" stroke-width="12"/>
+<path d="M182 150v4m9-10v16m9-26v36m9-28v20m9-13v6" stroke-width="4"/>
+</g>
+<g fill="#54324b" font-family="sans-serif" font-size="14" text-anchor="middle"><text x="50" y="150">L</text><text x="350" y="150">R</text></g>
+</svg>
+<figcaption><span class="ja">内緒話の動き　正面 → 左耳元</span><span class="en">A secret · Front → Left ear</span></figcaption>
+</figure>
+</header>
+<section>
+<article><small>01 / STANDARD</small><h2 class="ja">同じ声で、位置を変える</h2><h2 class="en">Move the original voice</h2><p class="ja">合成済みの台詞に立体音響を加えます。「反対の耳で」と頼めば、前の位置を基準に移動します。</p><p class="en">Spatialize a finished line. Each conversation remembers which ear the voice last visited.</p></article>
+<article><small>02 / EMOTION</small><h2 class="ja">耳元で、声をひそめる</h2><h2 class="en">Soften a secret</h2><p class="ja">演技指示が空なら、Irodori に日本語の台詞に合わせた演技を依頼。声の変化と移動を重ねます。</p><p class="en">When acting instructions are empty, Emotion asks Irodori to adapt its delivery to the Japanese line.</p></article>
+<article><small>03 / SETUP</small><h2 class="ja">いつもの環境で試す</h2><h2 class="en">Try it locally</h2><p class="ja">対応アプリで音声合成先を変更するか、Python から WAV を変換できます。</p><p class="en">Change a compatible speech URL or process WAV files in Python.</p>
+<div class="row"><a class="ja" href="WINDOWS.md">Windows 版の手順</a><a class="en" href="WINDOWS.en.md">Windows guide</a><a href="ENGINES.md">Engines</a></div>
+</article>
+</section>
+<footer><span>Windows x64 · Python 3.10+</span><div class="row"><a href="README.md" class="ja">README</a><a href="README.en.md" class="en">README</a><a href="NOTICES.md">Licenses</a><a href="demo/voices/README.md">Audio credits</a></div></footer>
+</main>
+<script>
+const toggle=document.getElementById('lang');
+toggle.onclick=()=>{
+ const en=document.documentElement.lang==='ja';
+ document.documentElement.lang=en?'en':'ja';
+ toggle.textContent=en?'日本語':'English';
+ document.title=en?'SASAYAKI · Hear a voice lean closer.':'SASAYAKI · 会話に、声の距離を。';
+};
+</script>
+</html>

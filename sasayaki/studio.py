@@ -5,27 +5,31 @@ from tkinter import ttk
 from time import monotonic
 from uuid import uuid4
 
+from .language import tr
 from .core import POSES
 from .comparison import Comparison
 from .character import CHARACTERS
-from .interference import STRENGTHS
+from .interference import STRENGTHS as LEVELS
+
+STRENGTHS = {tr(k): v for k, v in LEVELS.items()}
 
 
 INK = "#292236"
 ACCENT = "#913657"
 MUTED = "#6C6379"
 LIGHT = "#F6EFF4"
-PLACES = dict(zip(POSES, ("正面", "正面近く", "正面遠く", "背後", "左耳", "右耳",
+PLACES = dict(zip(POSES, ("正面", "正面近く", "正面遠く", "背後", tr('左耳'), tr('右耳'),
                           "左側", "右側", "左隣", "右隣")))
+PLACES = {k: tr(v) for k, v in PLACES.items()}
 EXAMPLES = {
-    "内緒話": ("ここだけの話、実はね、君の分も取ってあるんだ。", ""),
-    "照れ": ("えへへ、そんなに褒められると照れちゃうね。", ""),
-    "喜び": ("やったね！ 私もすごく嬉しいよ。", ""),
-    "気遣い": ("無理しないでね。今日はゆっくり休もう。", ""),
-    "相づち": ("うん。", ""),
-    "続き": ("うん、私もだよ。", ""),
-    "左耳へ": ("うん、そっちに行くね。ここでいいかな。", "左耳に来て"),
-    "右耳へ": ("反対側に回るね。今度はこっちだよ。", "背後を回って右耳に来て"),
+    tr('内緒話'): ("ここだけの話、実はね、君の分も取ってあるんだ。", ""),
+    tr('照れ'): ("えへへ、そんなに褒められると照れちゃうね。", ""),
+    tr('喜び'): ("やったね！ 私もすごく嬉しいよ。", ""),
+    tr('気遣い'): ("無理しないでね。今日はゆっくり休もう。", ""),
+    tr('相づち'): ("うん。", ""),
+    tr('続き'): ("うん、私もだよ。", ""),
+    tr('左耳へ'): ("うん、そっちに行くね。ここでいいかな。", "左耳に来て"),
+    tr('右耳へ'): ("反対側に回るね。今度はこっちだよ。", "背後を回って右耳に来て"),
 }
 
 
@@ -39,7 +43,7 @@ class Studio:
     def __init__(self, app):
         self.app = app
         window = self.window = tk.Toplevel(app.root, bg="white")
-        window.title("SASAYAKI   /   定位と試聴")
+        window.title(tr('SASAYAKI   /   定位と試聴'))
         window.resizable(False, False)
         window.protocol("WM_DELETE_WINDOW", self.close)
         self.comparison = Comparison()
@@ -61,7 +65,7 @@ class Studio:
 
         top = tk.Frame(window, bg="white")
         top.pack(fill="x", padx=22, pady=(16, 8))
-        label(top, "定位と試聴", 16, INK, True).pack(side="left")
+        label(top, tr('定位と試聴'), 16, INK, True).pack(side="left")
         self.current = label(top, "", 11, ACCENT, True)
         self.current.pack(side="right")
         body = tk.Frame(window, bg="white")
@@ -74,43 +78,43 @@ class Studio:
             canvas.create_oval(150-r, 150-r, 150+r, 150+r, outline="#E8DEE7")
         for coords in [(34, 150, 266, 150), (150, 34, 150, 266)]:
             canvas.create_line(*coords, fill="#E8DEE7", dash=(3, 4))
-        for x, y, name in [(150, 16, "正面"), (150, 283, "背後"), (16, 150, "左"), (284, 150, "右")]:
-            canvas.create_text(x, y, text=name, font=("Yu Gothic UI", 10), fill=MUTED)
+        for x, y, name in [(150, 16, "正面"), (150, 283, "背後"), (16, 150, tr('左')), (284, 150, tr('右'))]:
+            canvas.create_text(x, y, text=tr(name), font=("Yu Gothic UI", 10), fill=MUTED)
         canvas.create_oval(130, 128, 170, 172, fill=INK, outline="")
         for x in (127, 173):
             canvas.create_oval(x-2, 142, x+2, 158, fill=INK, outline="")
         canvas.create_polygon(145, 135, 155, 135, 150, 128, fill="white")
-        canvas.create_text(150, 152, text="自分", fill="white", font=("Yu Gothic UI", 9))
+        canvas.create_text(150, 152, text=tr('自分'), fill="white", font=("Yu Gothic UI", 9))
         self.position = label(left, "", 11, INK, True)
         self.position.pack(pady=(7, 0))
         right = tk.Frame(body, bg="white")
         right.pack(side="left", anchor="n", padx=(22, 0))
         line = tk.Frame(right, bg="white")
         line.pack(fill="x")
-        label(line, "話す台詞", 11, INK, True).pack(side="left")
+        label(line, tr('話す台詞'), 11, INK, True).pack(side="left")
         choice = self.example = ttk.Combobox(line, state="readonly", values=tuple(EXAMPLES), width=12)
         choice.pack(side="right")
         choice.bind("<<ComboboxSelected>>", lambda _: self.fill(choice.get()))
         self.text = tk.Text(right, width=37, height=4, wrap="char", font=("Yu Gothic UI", 11),
                             relief="flat", bg="#F7F5F8", fg=INK, padx=10, pady=6, undo=True)
         self.text.pack(fill="x", pady=(6, 10))
-        label(right, "聞き手の指示  ·  任意、読み上げません").pack(anchor="w")
+        label(right, tr('聞き手の指示  ·  任意、読み上げません')).pack(anchor="w")
         self.request = ttk.Entry(right, width=38)
         self.request.pack(fill="x", pady=(4, 10))
-        self.fill("照れ")
+        self.fill(tr('照れ'))
         controls = tk.Frame(right, bg="white")
         controls.pack(fill="x")
-        self.listen = button(controls, "試聴する", lambda: app.preview(self), True)
+        self.listen = button(controls, tr('試聴する'), lambda: app.preview(self), True)
         self.listen.pack(side="left")
-        button(controls, "停止", app.silence).pack(side="left", padx=6)
-        self.restart = button(controls, "正面からやり直す", self.reset)
+        button(controls, tr('停止'), app.silence).pack(side="left", padx=6)
+        self.restart = button(controls, tr('正面からやり直す'), self.reset)
         self.restart.pack(side="right")
-        label(right, "次の台詞に位置と感情を引き継ぎます。").pack(anchor="w", pady=(10, 0))
+        label(right, tr('次の台詞に位置と感情を引き継ぎます。')).pack(anchor="w", pady=(10, 0))
         examples = tk.Frame(right, bg="white")
         examples.pack(fill="x", pady=6)
         self.actions = []
-        for title, items in (("感情の持続", ("照れ", "相づち", "続き")),
-                             ("耳元と背後", ("内緒話", "相づち", "右耳へ"))):
+        for title, items in ((tr('感情の持続'), (tr('照れ'), tr('相づち'), tr('続き'))),
+                             (tr('耳元と背後'), (tr('内緒話'), tr('相づち'), tr('右耳へ')))):
             b = button(examples, title, lambda seq=items: self.series(seq))
             b.pack(side="left", padx=(0, 6))
             self.actions.append(b)
@@ -119,7 +123,7 @@ class Studio:
         panel.pack(fill="x", padx=22, pady=(10, 0))
         first = tk.Frame(panel, bg=LIGHT)
         first.pack(fill="x")
-        tk.Label(first, text="同じ原音で比較", bg=LIGHT, fg=INK,
+        tk.Label(first, text=tr('同じ原音で比較'), bg=LIGHT, fg=INK,
                  font=("Yu Gothic UI", 11, "bold")).pack(side="left", padx=(0, 8))
         self.options = {}
         def option(parent, name, fn):
@@ -128,10 +132,10 @@ class Studio:
             b.pack(side="left", padx=3, expand=True, fill="x")
             self.actions.append(b)
             self.options[name] = b
-        option(first, "原音", lambda: self.compare(raw=True))
+        option(first, tr('原音'), lambda: self.compare(raw=True))
         for key in STRENGTHS:
-            option(first, "補正" + key, lambda k=key: self.compare(strength=k))
-        option(first, "作り直す", self.renew)
+            option(first, tr('補正') + key, lambda k=key: self.compare(strength=k))
+        option(first, tr('作り直す'), self.renew)
         second = tk.Frame(panel, bg=LIGHT)
         second.pack(fill="x", pady=(7, 0))
         for name in CHARACTERS:
@@ -139,11 +143,11 @@ class Studio:
         self.result = tk.Label(panel, bg=LIGHT, fg=MUTED, anchor="w",
                                font=("Yu Gothic UI", 10), justify="left")
         self.result.pack(fill="x", pady=(6, 0))
-        self.result.configure(text="上の台詞を正面から比較します。中継の設定や会話の続きには影響しません。")
+        self.result.configure(text=tr('上の台詞を正面から比較します。中継の設定や会話の続きには影響しません。'))
         self.info = label(window, "", 10, ACCENT, True)
         self.info.configure(wraplength=630)
         self.info.pack(fill="x", padx=22, pady=(12, 2))
-        self.note = label(window, "試聴は小さめの音量です。会話中の位置には影響しません。")
+        self.note = label(window, tr('試聴は小さめの音量です。会話中の位置には影響しません。'))
         self.note.configure(wraplength=630)
         self.note.pack(fill="x", padx=22, pady=(0, 16))
         self.reset()
@@ -190,20 +194,20 @@ class Studio:
             else:
                 self.map.delete("marker")
                 self.map.delete("route")
-                self.position.configure(text="原音   ·   定位処理なし")
+                self.position.configure(text=tr('原音   ·   定位処理なし'))
             for name, b in self.options.items():
-                on = name == "原音" if raw else name in (self.selected, "補正"+self.strength)
+                on = name == tr('原音') if raw else name in (self.selected, tr('補正')+self.strength)
                 b.configure(bg=ACCENT if on else "white", fg="white" if on else ACCENT)
-            source = "原音を再利用" if synthesis is None else f"合成 {synthesis:.0f} ms"
-            target = "原音" if raw else f"{self.selected} ・ 補正{self.strength} ・ 処理 {render:.1f} ms"
+            source = tr('原音を再利用') if synthesis is None else tr('合成 {0:.0f} ms').format(synthesis)
+            target = tr('原音') if raw else tr('{0} ・ 補正{1} ・ 処理 {2:.1f} ms').format(self.selected, self.strength, render)
             if quality and quality.get("interior"):
-                target += f" ・ 高音抑制 {quality['interior']}件"
+                target += tr(' ・ 高音抑制 {0}件').format(quality['interior'])
             self.result.configure(text=f"{target}    /    {source}")
-            app.note("比較再生中です。別のボタンを押すと同じ台詞を最初から再生します。")
+            app.note(tr('比較再生中です。別のボタンを押すと同じ台詞を最初から再生します。'))
 
         app.run(lambda: self.comparison.prepare(server, line, request, self.selected,
                                                  STRENGTHS[self.strength], raw=raw), done)
-        app.note("比較音声を準備しています…")
+        app.note(tr('比較音声を準備しています…'))
 
     def fill(self, name):
         text, request = EXAMPLES[name]
@@ -227,7 +231,7 @@ class Studio:
         self.path = None
         self.map.delete("route")
         self.dot(project(0, 0))
-        self.position.configure(text="試聴開始位置   ·   正面")
+        self.position.configure(text=tr('試聴開始位置   ·   正面'))
 
     def dot(self, xy):
         self.map.delete("marker")
@@ -244,7 +248,7 @@ class Studio:
             self.map.create_line(*points, width=2, fill="#D996B6", tags="route")
         self.playing = monotonic()
         self.points = points
-        self.source = "試聴" if trial else "中継の目安"
+        self.source = tr('試聴') if trial else tr('中継の目安')
         self.tick()
 
     def tick(self):
@@ -254,7 +258,7 @@ class Studio:
         done = elapsed >= path["seconds"]
         pos = PLACES[path["start"]]
         label = end if done or pos == end else pos + " → " + end
-        self.position.configure(text=f"{self.source}   ·   {label}    {min(elapsed, path['seconds']):.1f} 秒")
+        self.position.configure(text=tr('{0}   ·   {1}    {2:.1f} 秒').format(self.source, label, min(elapsed, path['seconds'])))
         self.dot(self.points[min(int(elapsed*25), len(self.points)-1)])
         if done:
             self.frame = self.playing = None
@@ -268,20 +272,20 @@ class Studio:
         if self.frame is not None:
             self.window.after_cancel(self.frame)
             self.frame = self.playing = None
-            self.position.configure(text="停止   ·   " + PLACES[self.path["end"]])
+            self.position.configure(text=tr('停止   ·   ') + PLACES[self.path["end"]])
 
     def refresh_actions(self):
         active = self.app.relay.server is not None and not self.app.busy
         for b in self.actions:
             b.configure(state="normal" if active else "disabled")
         self.listen.configure(state="normal" if active else "disabled",
-                              text="次を試聴" if self.turn else "試聴する")
+                              text=tr('次を試聴') if self.turn else tr('試聴する'))
         self.restart.configure(state="disabled" if self.app.busy else "normal")
 
     def poll(self):
         self.refresh_actions()
         server = self.app.relay.server
-        self.current.configure(text="中継停止中")
+        self.current.configure(text=tr('中継停止中'))
         if server:
             acting, motion, character, cleanup = server.settings()
             self.current.configure(text=f"{'Emotion' if acting else 'Standard'}   /   {character}   /   {motion}   /   {cleanup}")

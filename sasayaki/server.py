@@ -10,6 +10,7 @@ from time import perf_counter
 from urllib.parse import urlsplit
 
 from .character import CHARACTERS, FADE, character_name
+from .tuning import Tuning
 from .core import POSITIONS, Scene
 from .interference import STRENGTHS, cleanup_name
 from .tts import render_result
@@ -32,7 +33,7 @@ def delivery_status(instruction):
 
 class Server(ThreadingHTTPServer):
     def __init__(self, upstream, port=18086, *, position="front", gestures=True,
-                 acting=False, secret_side="left", motion="normal", character="Natural", cleanup="normal"):
+                 acting=False, secret_side="left", motion="normal", character="Natural", cleanup="normal", tuning=Tuning()):
         url = urlsplit(upstream)
         if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost")
                 or url.username is not None or url.query or url.fragment
@@ -56,11 +57,14 @@ class Server(ThreadingHTTPServer):
         self.last_delivery = "waiting"
         self.last_quality = None
         self.cleanup = cleanup_name(cleanup)
+        self.tuning = Tuning.parse(tuning)
         self.timing = None
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), Handler)
 
-    def configure(self, changes):
+    def configure(self, changes, *, tuning=None):
+        if tuning is not None:
+            tuning = Tuning.parse(tuning)
         if not isinstance(changes, dict) or not changes or changes.keys() - {"mode", "motion", "character", "cleanup"}:
             raise ValueError("Expected mode, motion, character or cleanup")
         mode = mode_name(changes["mode"]) if "mode" in changes else None
@@ -70,6 +74,8 @@ class Server(ThreadingHTTPServer):
         with self.settings_lock:
             if strength is not None:
                 self.cleanup = strength
+            if tuning is not None:
+                self.tuning = tuning
             if character is not None:
                 self.character = character
             if mode is not None:
@@ -78,8 +84,11 @@ class Server(ThreadingHTTPServer):
                 self.motion = motion
 
     def settings(self):
+        return self.snapshot()[:4]
+
+    def snapshot(self):
         with self.settings_lock:
-            return self.acting, self.motion, self.character, self.cleanup
+            return self.acting, self.motion, self.character, self.cleanup, self.tuning
 
     def remember(self, key, scene):
         if key not in self.sessions and len(self.sessions) >= 64:
@@ -181,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.get("response_format", "wav") != "wav" or payload.get("stream"):
                 return self.fail(400, "Only complete WAV responses are supported")
             payload["response_format"] = "wav"
-            acting, motion, character, cleanup = self.server.settings()
+            acting, motion, character, cleanup, tuning = self.server.snapshot()
         except (ValueError, OSError, RecursionError):
             return self.fail(400, "Invalid speech request")
 
@@ -194,6 +203,7 @@ class Handler(BaseHTTPRequestHandler):
             scene = (None if preview == "1" else store.get(key)) or Scene(**self.server.options)
             instruction = ""
             result = "caller" if payload.get("instructions") else ("neutral" if acting else "standard")
+            scene.tuning = tuning
             scene.motion = motion
             scene.character = character
             if acting and not payload.get("instructions"):

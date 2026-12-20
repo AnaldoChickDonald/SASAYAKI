@@ -8,9 +8,11 @@ Turn a recording or synthesized line into a stereo WAV for headphones. Place a v
 
 ## Windows portable edition
 
+Choose **Language / 言語 → English** and restart, or launch once with `--lang=en`. Use **Presets → Tune motion** for lean, retreat, speed and variation. Starting with the third repeated gesture, variation changes timing and depth. Set variation to zero to disable this behavior. Speaker directions take precedence. See the [release notes](RELEASE_NOTES.md) and [engine examples](ENGINES.md).
+
 If you have the Windows x64 package, extract the entire ZIP and open **SASAYAKI.exe**. Keep the adjacent `_internal` directory. This edition bundles Python. The GitHub source archive does not include the executable.
 
-Start the local Irodori server first. Check the original speech URL and select **診断して開始**. The launcher checks the model list, relay port and stereo rendering without opening the microphone. Copy the new URL into the speech settings or explicitly select a supported JSON file. Keep the launcher running during use. Select **元の接続先に戻す** before removing the portable folder. This restores the linked JSON field after confirmation, or copies the original URL for you to paste back manually. Merely closing the launcher stops the relay. See [Windows instructions in Japanese](WINDOWS.md).
+Start the local Irodori server first. Check the original speech URL and select **Check and start**. The launcher checks the model list, relay port and stereo rendering without opening the microphone. Copy the new URL into the speech settings or explicitly select a supported JSON file. Keep the launcher running during use. Select **Restore original URL** before removing the portable folder. This restores the linked JSON field after confirmation, or copies the original URL for you to paste back manually. Merely closing the launcher stops the relay. See [Windows setup](WINDOWS.en.md).
 
 ## Comparing voices
 
@@ -76,7 +78,7 @@ Use one scene per conversation. Supply normalized floating-point samples for a c
 
 Try `python examples/compare_turns.py` from the repository root. Two 11-second chime sequences in `turns-comparison/` start on opposite sides, follow the same five requests and switch ears behind the listener on the fourth turn. The fifth turn stays at the new ear.
 
-Version 0.9.3 includes source-matched listening tests. Use the original, three cleanup strengths and five characters on the same synthesized line. Comparisons use a separate in-memory source. The desktop preset menu saves only mode, motion, character and cleanup to a `.sasayaki` file. Apply after loading. Two three-line sequences demonstrate emotion and movement. The latest proxy timings in milliseconds are available under `timing_ms` on /health. Set `--cleanup off`, `normal` (default) or `strong` on sasayaki-serve or sasayaki-mode. Off preserves spatial processing and level protection.
+Version 0.9.3 includes source-matched listening tests. Use the original, three cleanup strengths and five characters on the same synthesized line. Comparisons use a separate in-memory source. The desktop preset menu saves mode, motion, character, cleanup and optional tuning to a `.sasayaki` file. Apply after loading. Two three-line sequences demonstrate emotion and movement. The latest proxy timings in milliseconds are available under `timing_ms` on /health. Set `--cleanup off`, `normal` (default) or `strong` on sasayaki-serve or sasayaki-mode. Off preserves spatial processing and level protection.
 
 Version 0.9.0 adds character presets via `--character Natural|Shy|Cheerful|Gentle|Intimate`, the same option in sasayaki-mode, or `Scene(character="Gentle")`. In the Windows listening room, enter a line and an optional listener instruction separately. Trial scenes are isolated from live sessions. The map samples rendered movement at 25 Hz. External playback timing is estimated from synthesis completion. Emotion can soften its previous inflection across two related short turns within 30 seconds. Brief continuations can stay at a spontaneously visited ear within the same limits.
 

@@ -25,8 +25,10 @@ def build():
                     "--collect-data", "sasayaki", "--collect-all", "_soundfile_data",
                     "--hidden-import", "_cffi_backend", str(launcher)], cwd=root, check=True)
     app = stage / "SASAYAKI"
-    subprocess.run([str(app / "SASAYAKI.exe"), "--self-test"], check=True, timeout=45)
-    for f in ("LICENSE", "NOTICES.md", "PERFORMANCE.md", "WINDOWS.md"):
+    for lang in ("ja", "en"):
+        subprocess.run([str(app / "SASAYAKI.exe"), "--self-test", "--lang=" + lang],
+                       check=True, timeout=45)
+    for f in ("LICENSE", "NOTICES.md", "PERFORMANCE.md", "WINDOWS.md", "WINDOWS.en.md"):
         shutil.copyfile(root / f, app / ("はじめに.txt" if f == "WINDOWS.md" else f))
     licenses = app / "licenses"
     licenses.mkdir()

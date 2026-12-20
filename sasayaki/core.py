@@ -8,6 +8,7 @@ import numpy as np
 import soxr
 
 from .character import FADE, PROFILES, character_cue, character_name, continues
+from .tuning import Tuning
 from .dsp import RATE, _convolve, _filters
 from .timing import quiet_onset
 from .gesture import (_APPROACH, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
@@ -143,7 +144,7 @@ def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=Fals
 class Scene:
     """Render successive TTS utterances. State is local to this object."""
     def __init__(self, position="front", *, hrir=None, gestures=True, secret_side="left",
-                 motion="normal", character="Natural"):
+                 motion="normal", character="Natural", tuning=Tuning()):
         if position not in POSES:
             raise ValueError("Unknown position")
         self.position = position
@@ -160,6 +161,8 @@ class Scene:
         self._visits_left = 0
         self._visit_until = 0.
         self.last_path = None
+        self.tuning = Tuning.parse(tuning)
+        self._repeat = ("", 0)
         self._turns_since = None
         self._still = False
         self._allow_whisper = True
@@ -269,13 +272,21 @@ class Scene:
         pulse = {"lean_in": .18*lean, "ease_back": -.14*retreat}.get(gesture, 0.) * profile.scale
         # Micro-movements only accompany a permitted gesture, never during a hold.
         micro = micro * profile.scale if pulse and len(samples) >= rate*1.6 else 0.
+        repeat = ("", 0)
+        if automatic and pulse:
+            last, count = self._repeat
+            count = count if last == gesture and (self._turns_since or 0) <= 5 else 0
+            pulse, period, micro = self.tuning.adjust(gesture, pulse, period, micro, count)
+            repeat = (gesture, count+1)
+        elif automatic and not gesture and self.position == destination == "front" and not still:
+            repeat = self._repeat
         trace = []
         y = _render(samples, rate, self.position, destination, route, seconds, self.hrir,
                     pulse, comfort, period, micro, trace)
         path = dict(start=self.position, end=destination, route=route, seconds=len(y)/RATE,
                     points=trace, character=self.character)
         self._pending = (*plan, whisper_preference(request, self._allow_whisper),
-                         next_tone(delivery) or FADE.get(delivery, ""), arrival, path, is_secret(reply))
+                         next_tone(delivery) or FADE.get(delivery, ""), arrival, path, is_secret(reply), repeat)
         if commit:
             self.commit()
         return y
@@ -286,7 +297,7 @@ class Scene:
             raise ValueError("Unknown position")
         if self._pending and (target is None or self._pending[0] == target):
             (_, self._still, self.last_gesture, target, self._visiting,
-             self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret) = self._pending
+             self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret, self._repeat) = self._pending
             if self._tone not in FADE.values():
                 self._until = monotonic() + 30
             if self._visiting and (self.last_gesture == "secret" or secret):
@@ -306,6 +317,7 @@ class Scene:
             self._tone = ""
             self.last_arrival = None
             self.last_path = None
+            self._repeat = ("", 0)
             self._visiting = False
         self._pending = None
         self.position = target
