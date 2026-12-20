@@ -14,7 +14,7 @@ Start the local Irodori server first. Check the original speech URL and select *
 
 ## Comparing voices
 
-Open [demo/voices/index.html](demo/voices/index.html) from the extracted archive. Use headphones to compare the original mono Irodori speech, the same recording processed in Standard and a new synthesis with Emotion's automatic delivery instruction. The four scenes use a newly synthesized voice and active motion. [Audio credits and comparison notes](demo/voices/README.md) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+Open [demo/voices/index.html](demo/voices/index.html) from the extracted archive. Use headphones to compare the original mono Irodori speech, the same recording processed in Standard and a new synthesis with Emotion's automatic delivery instruction. Choose **Standard → Emotion** to compare only the two binaural takes. Emotion now uses more expressive delivery for explicit cues such as a giggle, yawn or excited celebration, while keeping ordinary greetings understated. The four scenes use a newly synthesized voice and active motion. [Audio credits and comparison notes](demo/voices/README.md) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 ## Listen first
 

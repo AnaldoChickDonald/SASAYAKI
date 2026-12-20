@@ -13,6 +13,8 @@ article{background:#fffcfa;border:1px solid #fff;border-radius:24px;margin-top:1
 .track{display:grid;grid-template-columns:47px 170px 1fr 58px 31px;align-items:center;gap:14px;padding:14px 15px;border:1px solid #ede4e3;border-radius:15px;margin:9px 0;background:white;--tone:#715872}.track:nth-child(2){--tone:#177667}.track:nth-child(3){--tone:#ae345b}.track.on{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 4%,white)}.play{border-radius:50%;display:grid;place-items:center;width:44px;height:44px;background:var(--tone);color:white}.play svg{width:20px}.name{flex-direction:column;align-items:start;gap:0;text-align:left;padding:0;line-height:1.45}.name b{font-size:17px;letter-spacing:.01em}.name small{font-size:12px}.wave{position:relative;min-width:0;display:flex;align-items:center;height:48px}.wave svg{width:100%;height:100%;color:var(--tone)}.wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.wave:focus-within{outline:2px solid var(--tone)}.time{text-align:right;letter-spacing:0;color:var(--tone)}.dl{display:grid;place-items:center;color:#77656d;padding:5px}.dl svg{width:18px}.bar{margin-top:13px}.bar small{line-height:1.65}#reset{padding:3px 8px;color:#92324f;font-size:13px}.detail{margin:16px 0 0;padding-top:15px;border-top:1px solid #eee4e1;font-size:13px;color:#695160}.detail b{color:#a03154;margin-right:9px}footer{padding:20px 5px 0}footer summary{cursor:pointer;color:#72394b}footer p{margin-top:7px}#error{color:#ac2240}button:hover,a:hover{filter:brightness(.87)}
 @media(max-width:760px){main{padding:18px 12px}article{padding:16px}nav button{padding:10px 4px;text-align:center;font-size:14px}nav button span{display:none}.hero{grid-template-columns:minmax(0,1fr) 130px;gap:10px}.map svg{height:86px}.track{grid-template-columns:42px 134px 1fr 43px 25px;gap:8px;padding:12px 8px}.play{width:38px;height:38px}.name b{font-size:15px}.name small{font-size:11px}.options{gap:8px}.hint{font-size:12px}header{margin-bottom:16px}.bar{gap:4px}}
 @media(max-width:560px){.logo{font-size:15px}.hint{width:100%}header{gap:5px}.hero{grid-template-columns:1fr 100px;gap:6px;margin-bottom:13px}.hero>div:first-child{display:contents}h1{font-size:18px;grid-area:2/1/3/2;margin:0}.map{grid-area:1/2/3/3;font-size:11px}.map svg{height:76px}#note{grid-column:1/-1;font-size:13px}.track{grid-template-columns:42px 1fr 46px 26px;row-gap:4px;padding:8px 10px}.wave{grid-area:2/1/3/-1;height:30px}.tools{gap:7px}#all{padding:7px 12px;font-size:13px}.options{font-size:12px}.name b{font-size:16px}.name small{font-size:12px}.detail b{display:block}.track .mono{font-size:12px}}
+.listen{display:flex;gap:7px;flex-wrap:wrap}#pair{border:1px solid #ad3857;color:#91284e;background:#fff6f8;padding:7px 14px;border-radius:24px;font:600 14px/1.5 "Segoe UI",sans-serif}
+@media(max-width:560px){#pair,#all{font-size:12px;padding:8px 10px}.listen{gap:4px}}
 </style>
 <main>
 <header><div class="logo"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
@@ -24,12 +26,12 @@ article{background:#fffcfa;border:1px solid #fff;border-radius:24px;margin-top:1
 <g fill="none" stroke="#d7babb" stroke-dasharray="3 5"><circle cx="100" cy="92" r="52"/><circle cx="100" cy="92" r="73"/><path d="M100 7V92H12M100 92H188"/></g>
 <g fill="#fff" stroke="#ad8890" stroke-width="1.6"><ellipse cx="78" cy="92" rx="4" ry="9"/><ellipse cx="122" cy="92" rx="4" ry="9"/><path d="M79 92Q79 73 95 71L100 65L105 71Q121 73 121 92A21 21 0 1 1 79 92"/></g>
 <g fill="#846874" font-size="12" text-anchor="middle"><text x="21" y="96">L</text><text x="179" y="96">R</text></g><path id="trail" fill="none" stroke="#c68492" stroke-width="2" stroke-dasharray="3 4"/><circle id="dot" r="6" cx="100" cy="27"/></svg><b id="pos"></b></div></section>
-<div class="tools"><button id="all">▶　3つを順に聴く</button><div class="options"><label><input type="checkbox" id="level" checked>音量をそろえる</label><label><input type="checkbox" id="loop">リピート</label></div></div>
+<div class="tools"><div class="listen"><button id="all">▶　3つを順に聴く</button><button id="pair">Standard → Emotion</button></div><div class="options"><label><input type="checkbox" id="level" checked>音量をそろえる</label><label><input type="checkbox" id="loop">リピート</label></div></div>
 <section id="rows" aria-label="音声の比較"></section>
 <div class="bar"><small>原音 ⇄ Standard は同じ再生位置で切り替え。Emotion は冒頭から再生します。</small><button id="reset">↺　最初に戻す</button></div>
 <p class="detail"><b>Emotion の自動演技指示</b><span id="style"></span></p><p id="error" role="alert"></p>
 </article>
-<footer>AI 合成音声　·　Irodori-TTS v5 Small PDD 4step　·　SASAYAKI 0.7.0
+<footer>AI 合成音声　·　Irodori-TTS v5 Small PDD 4step　·　SASAYAKI 0.7.1
 <details><summary>比較条件・クレジット・利用条件</summary>
 <p>各場面は正面から開始し、動きは「積極的」。位置や動きの手動指定はありません。図は演出の模式図です。原音は Irodori のモノラル、Standard はその原音を立体化、Emotion は同じ合成声・台詞・シードで自動演技指示を添えて再合成し、同じ設定で立体化しています。演技の差は控えめな場合があります。</p>
 <p>波形は各音源のピークを基準に表示。音量補正は再生時だけで、ダウンロードする WAV は無補正です。AI で創作した声と新規の台詞を使用。実在人物の録音や声の模倣は使っていません。</p>
@@ -65,7 +67,7 @@ function select(j){
  let a=new Audio(t.url||t.file);a.preload='auto';
  a.onended=()=>{if(players[sel]!==a)return;let key=token;
  if(batch&&i===2&&!$('loop').checked){batch=false;return}
- if(batch||$('loop').checked)timer=setTimeout(()=>{if(key===token)start(batch?(i+1)%3:i,0,batch)},450)};
+ if(batch||$('loop').checked)timer=setTimeout(()=>{if(key===token)start(batch?(i===2?(batch==='pair'?1:0):i+1):i,0,batch)},450)};
  let bars=t.peaks.map((h,n)=>'<rect x="'+n*4+'" y="'+(50-h*.46)+'" width="2.5" height="'+Math.max(3,h*.92)+'" rx="1"/>').join('');
  let row=document.createElement('div');row.className='track';
  row.innerHTML='<button class="play"></button><button class="name"><b>'+labels[i]+'</b><small>'+sub[i]+'</small></button>'+
@@ -78,7 +80,8 @@ function select(j){
 }
 function draw(){
  let a=players[sel],s=scenes[page],t=a.currentTime;
- $('all').textContent=batch?'■　連続再生を停止':'▶　3つを順に聴く';
+ $('pair').textContent=batch==='pair'?'■　比較を停止':'Standard → Emotion';
+ $('all').textContent=batch===true?'■　連続再生を停止':'▶　3つを順に聴く';
  players.forEach((audio,i)=>{
  let r=$('rows').children[i],b=r.firstChild,l=audio.paused?'再生':'一時停止';
  r.classList.toggle('on',i===sel);
@@ -93,7 +96,8 @@ function draw(){
  $('trail').setAttribute('d',track);$('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y);$('pos').textContent=desc
 }
 scenes.forEach((s,j)=>{let b=document.createElement('button');b.innerHTML='<span>0'+(j+1)+'</span>'+s.title;b.onclick=()=>select(j);$('tabs').append(b)});
-$('all').onclick=()=>batch?stop():start(0,0,true);$('level').onchange=gain;
+$('pair').onclick=()=>batch==='pair'?stop():start(1,0,'pair');
+$('all').onclick=()=>batch===true?stop():start(0,0,true);$('level').onchange=gain;
 $('reset').onclick=()=>{stop();players.forEach(a=>a.currentTime=0);draw()};
 select(0);let last='';
 setInterval(()=>{let a=players[sel],state=[page,sel,a.currentTime,a.paused,batch].join('-');if(!document.hidden&&state!==last){draw();last=state}},50)

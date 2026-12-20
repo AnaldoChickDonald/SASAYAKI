@@ -72,6 +72,20 @@ class DeliveryTests(unittest.TestCase):
             scene.render(self.x, reply=text)
             self.assertFalse(scene.last_gesture)
 
+    def test_emotion_tracks_the_line(self):
+        for stronger, quiet, marker in [
+            ("えへへ、うれしいな。", "少し照れちゃうね。", "くすくす"),
+            ("ふわぁ、おやすみ。", "おやすみ。", "あくび"),
+            ("やった！", "よかったね。", "軽快"),
+            ("とっても嬉しいよ。", "おめでとう。", "軽快"),
+        ]:
+            self.assertIn(marker, acting_instruction(stronger))
+            self.assertNotIn(marker, acting_instruction(quiet))
+        self.assertNotIn("軽快", acting_instruction("やったね！ でも心配だよ。"))
+        self.assertNotIn("軽快", acting_instruction("やったね！ でも次の仕事がある。"))
+        self.assertIn("耳打ち", acting_instruction("ふたりだけの秘密。"))
+        self.assertEqual(acting_instruction("すごく嬉しいわけじゃない。"), "")
+
     def test_python_adapter(self):
         calls = []
 

@@ -71,12 +71,22 @@ _CUES = (
     ("happy", re.compile(r"(?:嬉|うれ)し(?:い|かった)|やった[ね！!]|よかったね|おめでとう|楽しみだね")),
 )
 _DELIVERY = {
-    "secret": "小さな声で、微笑みながら優しくそっと打ち明けるように。",
+    "secret": "優しく、吐息まじりの声で密やかに、ゆっくりと耳打ちしている。",
     "serious": "落ち着いて、丁寧にはっきりと。",
     "care": "相手を気遣い、少しゆったりと。",
     "sleepy": "眠そうに、息をやわらかく。",
     "shy": "少し照れて、控えめな笑みを含んで。",
     "happy": "嬉しそうに、声を少し弾ませて。",
+}
+
+# Only suggest audible laughter or yawning when the line itself supports it.
+_EXPRESSIVE = {
+    "shy": (re.compile(r"えへへ|てへへ|ふふ"),
+            "照れ笑いを浮かべ、少しはにかんで、くすくすと笑いながら話している。"),
+    "sleepy": (re.compile(r"ふわ[ぁあ]+|ふぁ+|あくびが出(?:る|た|ちゃ)"),
+               "眠そうにあくびをしながら、ゆっくりと優しい口調で話す。"),
+    "happy": (re.compile(r"やった[ね！!]|(?:すっ?ごく|本当に|ほんとに|とっても|めっちゃ)(?:嬉|うれ)しい"),
+              "嬉しさを隠しきれずに笑いながら話す。明るく軽快な口調で、語尾はやわらかく。"),
 }
 
 
@@ -97,6 +107,9 @@ def acting_instruction(reply):
         return _DELIVERY["secret"]
     for key, pattern in _CUES:
         if pattern.search(reply):
+            variant = _EXPRESSIVE.get(key)
+            if variant and variant[0].search(reply) and not _CHANGE.search(reply):
+                return variant[1]
             return _DELIVERY[key]
     return ""
 

@@ -14,13 +14,14 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 - Irodori 原音はモノラル。Standard は同じ WAV に立体音響を適用しています。
 - Emotion は同じ合成声・台詞で演技を自動補完し、再合成して立体化しています。
+- 声の違いに集中するなら「Standard → Emotion」で2本だけを続けて再生できます。Emotion は「えへへ」の照れ笑い、「ふわぁ」のあくびや弾んだ喜びなど、台詞に合うときに演技を強めます。普段の挨拶は控えめに保ちます。
 - 「照れ」「眠気」では正面で引く・寄る動きが分かります。4場面とも動きは「積極的」です。
 
 [比較条件・音声のクレジット](demo/voices/README.md) ・ `python examples/pack_voice_demo.py` で dist に単独 HTML、音量をそろえた連続 WAV、配布用 ZIP を生成できます。WAV を共有する際はクレジットも添えてください。
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.7.0-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.7.1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。
