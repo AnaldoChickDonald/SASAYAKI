@@ -11,10 +11,12 @@ from urllib.parse import urlsplit
 
 from .core import POSITIONS, Scene
 from .tts import binaural_tts
+from .gesture import acting_instruction
 
 
 class Server(ThreadingHTTPServer):
-    def __init__(self, upstream, port=18086, *, position="front", gestures=True):
+    def __init__(self, upstream, port=18086, *, position="front", gestures=True,
+                 acting=False, secret_side="left"):
         url = urlsplit(upstream)
         if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost")
                 or url.username is not None or url.query or url.fragment
@@ -25,7 +27,10 @@ class Server(ThreadingHTTPServer):
             raise ValueError("Choose different ports for SASAYAKI and the speech server")
         if position not in POSITIONS:
             raise ValueError("Unknown position")
-        self.options = dict(position=position, gestures=gestures)
+        if secret_side not in ("left", "right"):
+            raise ValueError("Choose left or right for secret_side")
+        self.acting = acting
+        self.options = dict(position=position, gestures=gestures, secret_side=secret_side)
         self.sessions = OrderedDict()
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), Handler)
@@ -114,6 +119,10 @@ class Handler(BaseHTTPRequestHandler):
             if payload.get("response_format", "wav") != "wav" or payload.get("stream"):
                 return self.fail(400, "Only complete WAV responses are supported")
             payload["response_format"] = "wav"
+            if self.server.acting and not payload.get("instructions"):
+                instruction = acting_instruction(text)
+                if instruction:
+                    payload["instructions"] = instruction
             body = json.dumps(payload, allow_nan=False).encode()
         except (ValueError, OSError, RecursionError):
             return self.fail(400, "Invalid speech request")
@@ -147,10 +156,15 @@ def main():
     parser.add_argument("--port", type=int, default=18086)
     parser.add_argument("--position", choices=POSITIONS, default="front")
     parser.add_argument("--no-gestures", action="store_true")
+    parser.add_argument("--acting", action="store_true",
+                        help="Suggest Irodori delivery for Japanese lines without instructions")
+    parser.add_argument("--secret-side", choices=("left", "right"), default="left",
+                        help="Ear to use before the listener selects a side")
     args = parser.parse_args()
     try:
         with Server(args.upstream, args.port, position=args.position,
-                    gestures=not args.no_gestures) as server:
+                    gestures=not args.no_gestures, acting=args.acting,
+                    secret_side=args.secret_side) as server:
             print(f"SASAYAKI http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:

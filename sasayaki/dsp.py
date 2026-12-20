@@ -76,8 +76,39 @@ def _passing_filters(bank):
     return result
 
 
+# The two length-1025 linear-phase EQ filters share the same input.
+# Overlap-save in small batches keeps the transforms in cache. A frame
+# contributes exactly N - (taps - 1) samples without circular wraparound.
+_EQ_SIZE = 8192
+
+
+@lru_cache(maxsize=3)
+def _eq_spectra(bank):
+    _, base, warm = _filters(bank)
+    return np.fft.rfft(np.stack((base, warm)), n=_EQ_SIZE)
+
+
+def _equalize(x, bank, blend):
+    half = len(_filters(bank)[1]) // 2
+    stride = _EQ_SIZE - 2 * half
+    pad_end = half + (-len(x)) % stride
+    frames = np.lib.stride_tricks.sliding_window_view(
+        np.pad(x, (half, pad_end)), _EQ_SIZE)[::stride]
+    spectrum = np.fft.rfft(frames)
+    base, warm = _eq_spectra(bank)
+
+    def filtered(kernel):
+        block = np.fft.irfft(spectrum * kernel, n=_EQ_SIZE)
+        return block[:, 2 * half:].reshape(-1)[:len(x)]
+
+    normal = filtered(base)
+    if not blend.any():
+        return normal
+    return normal + (filtered(warm) - normal) * blend
+
+
 def _convolve(x, angle, near, *, bank, standing, route):
-    h, base, warm = _filters(bank)
+    h = _filters(bank)[0]
     passing = route in ("front","back")
     if passing:
         h = _passing_filters(bank)
@@ -97,13 +128,15 @@ def _convolve(x, angle, near, *, bank, standing, route):
         for c in (0, 1):
             y[use,c] += np.convolve(x[lo:hi], h[-i%360,c])[first-lo+25:last-lo+25]*weight
     side = np.sin(np.deg2rad(angle))
+    positive = np.maximum(near, 0)
+    negative = np.maximum(-near, 0)
     for c in (0, 1):
         far = np.maximum(side*(1-2*c), 0)
-        y[:,c] *= _gain(far*(-22*np.maximum(near,0)+4*np.maximum(-near,0)))
-        normal = np.convolve(y[:,c], base, 'same')
-        close = np.convolve(y[:,c], warm, 'same')
-        y[:,c] = normal + (close-normal)*np.maximum(near,0)
-    y *= _gain(np.minimum(0,near)*4)[:,None]
+        if far.any():
+            y[:,c] *= _gain(far * (-22 * positive + 4 * negative))
+        y[:,c] = _equalize(y[:,c], bank, positive)
+    if negative.any():
+        y *= _gain(-4 * negative)[:,None]
     # Front and rear have similar left/right balance. Keep the front clear,
     # with slightly later, more diffuse returns behind the listener.
     room = np.maximum(0, 1 - 2*np.abs(side)) * (1-np.clip(near, 0, 1))
@@ -114,8 +147,9 @@ def _convolve(x, angle, near, *, bank, standing, route):
             y[lag:, c] += .105*rear[lag:]*y[:-lag, 1-c]
     for c, lag in enumerate((413, 583)):
         y[lag:, c] += .045*room[lag:]*y[:-lag, 1-c]
-    for lag, gain in [(619,.095),(1101,.06),(1713,.035)]:
-        y[lag:] += y[:-lag,::-1]*gain*np.maximum(0,-near[lag:,None])
+    if negative.any():
+        for lag, gain in [(619,.095),(1101,.06),(1713,.035)]:
+            y[lag:] += y[:-lag,::-1]*gain*negative[lag:,None]
     if standing is not None:
         # A nearby wall and floor return some of the voice to both ears.
         # Feed the taps from a dry copy so they cannot build up recursively.

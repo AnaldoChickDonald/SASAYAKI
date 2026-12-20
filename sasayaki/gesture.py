@@ -24,14 +24,64 @@ def hold_position(request, previous):
     return bool(_HOLD.search(line) or (previous and not _ALLOW.search(line)))
 
 
-def gesture_for(request, reply):
-    if (_BLOCK.search(reply) or _DENIED.search(reply) or _DENIED.search(request)
-            or _CHANGE.search(reply) or _CHANGE.search(request)
-            or re.search(r"[「『？?]|ないで|ないよ|しない|そのまま", reply)
-            or re.search(r"そのまま|ないで|やめて", request)):
+_SECRET = re.compile(
+    r"(?:内緒|ないしょ|秘密)(?:なんだ(?:けど|よ)?|だ(?:よね|よ|ね|ぞ|からね)?|です(?:よ|ね)?|ね|にして(?:ね|よ)?)"
+    r"(?=[、。！!…〜ーっ\s]|$)"
+    r"|(?:ここだけの話|内緒話|秘密の話)(?:なんだけど|だけど|だよ|です|ね)?(?=[、。！!…\s]|$)"
+    r"|(?:二人|ふたり|君と私)だけの(?:秘密|内緒)(?=[、。！!…\s]|$)"
+)
+_SHY = re.compile(r"照れちゃ|照れま(?:す|した)|照れる[ねなよ。…]|恥ずかしい(?:です|[ねなよ。…])|えへへ")
+_SLEEPY = re.compile(r"おやすみ|眠くなってきた|眠たいね|ねんねし")
+_CUES = (
+    ("serious", re.compile(r"大事な話|真剣に|ちゃんと話そう|落ち着いて話")),
+    ("care", re.compile(r"無理しないで|無理しなくて|つらかった|辛かった|心配だよ|そばにいるよ")),
+    ("sleepy", _SLEEPY),
+    ("shy", _SHY),
+    ("happy", re.compile(r"(?:嬉|うれ)し(?:い|かった)|やった[ね！!]|よかったね|おめでとう|楽しみだね")),
+)
+_DELIVERY = {
+    "secret": "小さな声で、微笑みながら優しくそっと打ち明けるように。",
+    "serious": "落ち着いて、丁寧にはっきりと。",
+    "care": "相手を気遣い、少しゆったりと。",
+    "sleepy": "眠そうに、息をやわらかく。",
+    "shy": "少し照れて、控えめな笑みを含んで。",
+    "happy": "嬉しそうに、声を少し弾ませて。",
+}
+
+
+def _ambiguous(text):
+    return (_BLOCK.search(text) or _DENIED.search(text)
+            or re.search(r'[「『“"？?]|ではない|ません|なんて|とは言|という言葉|という意味|っていう意味|とは思わ', text))
+
+
+def is_secret(text):
+    return bool(_SECRET.search(text) and not _ambiguous(text))
+
+
+def acting_instruction(reply):
+    """A single local cue. Never send listener text to the voice engine."""
+    if _ambiguous(reply):
         return ""
-    if re.search(r"照れちゃ|照れま(?:す|した)|照れる[ねなよ。…]|恥ずかしい(?:です|[ねなよ。…])|えへへ", reply) or re.match(r"ふふ|あはは", reply):
+    if _SECRET.search(reply):
+        return _DELIVERY["secret"]
+    for key, pattern in _CUES:
+        if pattern.search(reply):
+            return _DELIVERY[key]
+    return ""
+
+
+def gesture_for(request, reply):
+    if (_ambiguous(reply) or _DENIED.search(request)
+            or re.search(r"そのまま|ないで|やめて|嫌だ", request)):
+        return ""
+    # A request for a secret and "don't tell anyone" are common in this scene.
+    if _SECRET.search(reply) and not _CHANGE.search(reply) and not _HOLD.search(reply):
+        return "secret"
+    if (_CHANGE.search(request) or _CHANGE.search(reply)
+            or re.search(r"ないで|ないよ|しない|そのまま", reply)):
+        return ""
+    if _SHY.search(reply) or re.match(r"ふふ|あはは", reply):
         return "ease_back"
-    if re.search(r"おやすみ|眠くなってきた|眠たいね|ねんねし|内緒(?:だよ|です|ね)|ここだけの話|そばにい(?:るよ|ますよ)", reply):
+    if _SLEEPY.search(reply) or re.search(r"そばにい(?:るよ|ますよ)", reply):
         return "lean_in"
     return ""

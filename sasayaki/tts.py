@@ -1,17 +1,20 @@
 """Synchronous TTS adapter. One instance per conversation."""
 from functools import wraps
 from io import BytesIO
+from inspect import signature
 
 import numpy as np
 import soundfile as sf
 
 from .core import RATE, Scene
+from .gesture import acting_instruction
 
 
-def binaural_tts(synthesize, *, scene=None):
+def binaural_tts(synthesize, *, scene=None, acting=False):
     """Wrap a synth(text, ...) returning WAV bytes or (PCM, Hz).
 
     The wrapper consumes request locally and returns the same kind of result.
+    Enable acting only with a synth that accepts instructions as a keyword.
     State advances after encoding. Use Scene directly to wait for playback.
     """
     if scene is None:
@@ -19,6 +22,12 @@ def binaural_tts(synthesize, *, scene=None):
 
     @wraps(synthesize)
     def speak(text, *args, request="", **kwargs):
+        if acting and not kwargs.get("instructions"):
+            instruction = acting_instruction(text)
+            if instruction:
+                bound = signature(synthesize).bind_partial(text, *args) if args else None
+                if bound is None or "instructions" not in bound.arguments:
+                    kwargs["instructions"] = instruction
         result = synthesize(text, *args, **kwargs)
         wav = isinstance(result, (bytes, bytearray))
         if wav:
@@ -31,7 +40,6 @@ def binaural_tts(synthesize, *, scene=None):
             audio = np.asarray(audio)
             if audio.dtype == np.int16:
                 audio = audio.astype("float32") / 32768
-        target = scene.resolve(request)
         y = scene.render(audio, rate, request=request, reply=text, commit=False)
         if wav:
             out = BytesIO()
@@ -39,7 +47,7 @@ def binaural_tts(synthesize, *, scene=None):
             output = out.getvalue()
         else:
             output = y, RATE
-        scene.commit(target)
+        scene.commit()
         return output
 
     return speak

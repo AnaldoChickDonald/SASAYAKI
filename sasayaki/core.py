@@ -6,7 +6,7 @@ import numpy as np
 import soxr
 
 from .dsp import RATE, _convolve, _filters
-from .gesture import gesture_for, hold_position
+from .gesture import gesture_for, hold_position, is_secret
 from .position import placement, travel_route
 
 # Azimuth clockwise from the listener, proximity, room contribution.
@@ -124,11 +124,15 @@ def _render(samples, rate, position, to, via, seconds, hrir, gesture):
 
 class Scene:
     """Render successive TTS utterances. State is local to this object."""
-    def __init__(self, position="front", *, hrir=None, gestures=True):
+    def __init__(self, position="front", *, hrir=None, gestures=True, secret_side="left"):
         if position not in POSES:
             raise ValueError("Unknown position")
         self.position = position
         self.side = "left" if position.startswith("left") else "right"
+        if secret_side not in ("left", "right"):
+            raise ValueError("Choose left or right for secret_side")
+        self._secret_side = self.side if position.startswith(("left-", "right-")) else secret_side
+        self._visiting = False
         self.hrir = _bank(hrir)
         self.gestures = gestures
         self.last_gesture = ""
@@ -158,27 +162,51 @@ class Scene:
         target = self.resolve(request) if to is None else to
         route = via or travel_route(request) or "front"
         self._pending = None
+        if not 8000 <= rate <= 192000:
+            raise ValueError("Supported input rates: 8000–192000 Hz")
         still = hold_position(request, self._still)
         gesture = ""
-        if (self.gestures and reply and not still and not self._rest
-                and self.position == target == "front" and to is None
-                and not placement(request) and len(samples) >= .9 * rate):
-            gesture = gesture_for(request, reply)
-        y = _render(samples, rate, self.position, target, route, seconds, self.hrir, gesture)
-        self._pending = (target, still, gesture)
+        destination = target
+        visiting = self._visiting
+        directed = to is not None or placement(request) is not None
+        free = self.gestures and not still and not directed and "そのまま" not in request
+        if directed:
+            visiting = False
+        elif free and visiting and reply and not is_secret(reply) and "ないで" not in request:
+            # Only undo a spontaneous move. Never reset a listener-selected ear.
+            destination = "front"
+            visiting = False
+        elif free and reply and self.position == "front":
+            cue = gesture_for(request, reply)
+            if cue == "secret" and len(samples) >= .45 * rate:
+                destination = self._secret_side + "-ear"
+                visiting = True
+                gesture = cue
+            elif cue != "secret" and not self._rest and len(samples) >= .9 * rate:
+                gesture = cue
+        if destination != target and seconds is None:
+            seconds = min(1.05, .65 * len(samples) / rate)
+        pulse = gesture if gesture in ("lean_in", "ease_back") else ""
+        y = _render(samples, rate, self.position, destination, route, seconds, self.hrir, pulse)
+        self._pending = (target, still, gesture, destination, visiting)
         if commit:
-            self.commit(target)
+            self.commit()
         return y
 
-    def commit(self, target):
-        if target not in POSES:
+    def commit(self, target=None):
+        """Commit the latest preview, or manually set an explicit position."""
+        if target is not None and target not in POSES:
             raise ValueError("Unknown position")
-        if self._pending and self._pending[0] == target:
-            _, self._still, self.last_gesture = self._pending
+        if self._pending and (target is None or self._pending[0] == target):
+            _, self._still, self.last_gesture, target, self._visiting = self._pending
             self._rest = 2 if self.last_gesture else max(0, self._rest - 1)
+        elif target is None:
+            raise ValueError("No preview to commit")
         else:
             self.last_gesture = ""
+            self._visiting = False
         self._pending = None
         self.position = target
         if target.startswith(("left-", "right-")):
             self.side = target.split("-")[0]
+            self._secret_side = self.side

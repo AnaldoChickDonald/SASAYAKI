@@ -1,0 +1,99 @@
+import unittest
+import numpy as np
+
+from sasayaki import Scene, binaural_tts, render
+from sasayaki.gesture import acting_instruction
+from sasayaki.dsp import _equalize, _filters
+
+
+class DeliveryTests(unittest.TestCase):
+    x = np.random.default_rng(45).normal(0, .05, 72000).astype("f")
+
+    def test_ear_visit_and_return(self):
+        for side in ("left", "right"):
+            scene = Scene(secret_side=side)
+            ear = side + "-ear"
+            long_line = np.tile(self.x, 2)
+            y = scene.render(long_line, reply="内緒だよ。実はね。", commit=False)
+            self.assertEqual(scene.position, "front")
+            np.testing.assert_allclose(y, render(long_line, to=ear, seconds=1.05), atol=1e-6)
+            scene.commit()
+            self.assertEqual(scene.position, ear)
+            scene.render(self.x, reply="ここだけの話だよ。")
+            self.assertEqual(scene.position, ear)
+            z = scene.render(self.x, reply="おはよう。")
+            np.testing.assert_allclose(z, render(self.x, position=ear, to="front",
+                                                 seconds=.975), atol=1e-6)
+            self.assertEqual(scene.position, "front")
+
+    def test_short_secret_and_user_instruction(self):
+        scene = Scene()
+        y = scene.render(self.x, request="内緒の話を教えて", reply="内緒だよ。誰にも言わないでね。")
+        np.testing.assert_allclose(y, render(self.x, to="left-ear", seconds=.975), atol=1e-6)
+        scene.render(self.x, request="もう少し離れて", reply="うん。")
+        self.assertEqual(scene.position, "left-side")
+        scene.render(self.x, reply="それでね。")
+        self.assertEqual(scene.position, "left-side")
+
+    def test_never_override_position(self):
+        for scene, req, expected in [
+                (Scene(gestures=False), "", "front"),
+                (Scene(), "そのまま", "front"),
+                (Scene(), "近づかないで", "front"),
+                (Scene(), "右耳に来て", "right-ear"),
+                (Scene("right-side"), "", "right-side"),
+                (Scene("far"), "", "far")]:
+            scene.render(self.x, reply="内緒だよ。", request=req)
+            self.assertEqual(scene.position, expected)
+            scene.render(self.x, reply="うん。")
+            self.assertEqual(scene.position, expected)
+
+    def test_relative_side_and_freeze(self):
+        scene = Scene()
+        scene.commit("right-ear")
+        scene.commit("front")
+        scene.render(self.x, reply="二人だけの秘密。")
+        self.assertEqual(scene.position, "right-ear")
+        scene.render(self.x, request="動かないで", reply="うん。")
+        scene.render(self.x, reply="まだいるよ。")
+        self.assertEqual(scene.position, "right-ear")
+        scene.render(self.x, request="左耳に来て", reply="はい。")
+        self.assertEqual(scene.position, "left-ear")
+
+    def test_cues(self):
+        for text, word in [("内緒なんだ。", "優しく"), ("えへへ。", "照れ"),
+                           ("おめでとう！", "嬉し"), ("おやすみ。", "眠"),
+                           ("心配だよ。", "気遣い"), ("大事な話。", "丁寧")]:
+            self.assertIn(word, acting_instruction(text))
+        for text in ("「内緒だよ」", "秘密じゃないよ。", "内緒だよ？", "内緒話の意味",
+                     "おやすみにはまだ早い", "嬉しくない", "今日は晴れ。", "<whisper>内緒だよ。"):
+            self.assertEqual(acting_instruction(text), "")
+            scene = Scene()
+            scene.render(self.x, reply=text)
+            self.assertFalse(scene.last_gesture)
+
+    def test_python_adapter(self):
+        calls = []
+
+        def synth(text, instructions=None):
+            calls.append(instructions)
+            return self.x, 48000
+
+        binaural_tts(synth)("おやすみ。")
+        speak = binaural_tts(synth, acting=True)
+        speak("えへへ。", instructions="笑って")
+        y, _ = speak("内緒だよ。", "小声")
+        self.assertEqual(y.shape, (len(self.x), 2))
+        speak("内緒だよ。")
+        self.assertEqual(calls[:3], [None, "笑って", "小声"])
+        self.assertIn("優しく", calls[-1])
+
+    def test_equalizer_against_direct_fir(self):
+        _, base, warm = _filters(None)
+        for length in (7167, 7168, 7169, 34000):
+            x = self.x[:length]
+            blend = np.linspace(0, 1, length)
+            normal = np.convolve(x, base, "same")
+            close = np.convolve(x, warm, "same")
+            np.testing.assert_allclose(_equalize(x, None, blend),
+                                       normal + (close - normal) * blend, atol=1e-6)

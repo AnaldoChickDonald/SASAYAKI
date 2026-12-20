@@ -43,6 +43,7 @@ class ProxyTests(unittest.TestCase):
         self.backend.audio = buf.getvalue()
         self.backend.status = 200
         self.backend.payload = None
+        self.proxy.sessions.clear()
 
     def call(self, data=None, path="/v1/audio/speech", **headers):
         con = http.client.HTTPConnection("127.0.0.1", self.proxy.server_port, timeout=5)
@@ -65,7 +66,21 @@ class ProxyTests(unittest.TestCase):
         self.assertIn("sasayaki;dur=", headers["Server-Timing"])
         info = sf.info(BytesIO(data))
         self.assertEqual((info.channels, info.samplerate, info.subtype), (2, 48000, "PCM_24"))
-        self.assertEqual(self.proxy.sessions["default"].last_gesture, "lean_in")
+        self.assertEqual(self.proxy.sessions["default"].last_gesture, "secret")
+
+    def test_acting(self):
+        self.assertFalse(self.proxy.acting)
+        self.call(dict(input="内緒だよ。"))
+        self.assertNotIn("instructions", self.backend.payload)
+        self.addCleanup(setattr, self.proxy, "acting", False)
+        self.proxy.acting = True
+        self.call(dict(input="内緒だよ。", sasayaki_request="聞き手の発言"))
+        self.assertIn("優しく", self.backend.payload["instructions"])
+        self.assertNotIn("聞き手の発言", str(self.backend.payload))
+        self.call(dict(input="内緒だよ。", instructions="既存の指示"))
+        self.assertEqual(self.backend.payload["instructions"], "既存の指示")
+        self.call(dict(input="いつもの話だよ。"))
+        self.assertNotIn("instructions", self.backend.payload)
 
     def test_sessions(self):
         for key, query, side in [("a","左耳に来て",0), ("b","右耳に来て",1), ("a","続きは",0)]:

@@ -15,20 +15,23 @@ def main():
     parser.add_argument("--folder", type=Path, required=True)
     parser.add_argument("--turn", nargs=2, action="append", required=True,
                         metavar=("REQUEST", "REPLY"))
+    parser.add_argument("--acting", action="store_true", help="Add Irodori delivery cues")
     args = parser.parse_args()
 
-    @binaural_tts
-    def synthesize(text):
+    def synthesize(text, *, instructions=None):
         body = {"model": args.model, "voice": args.voice, "input": text,
                 "response_format": "wav"}
+        if instructions:
+            body["instructions"] = instructions
         req = Request(args.url, data=json.dumps(body).encode(),
                       headers={"Content-Type": "application/json"})
         with urlopen(req, timeout=60) as response:
             return response.read()
 
+    speak = binaural_tts(synthesize, acting=args.acting)
     args.folder.mkdir(exist_ok=False)
     for i, (request, reply) in enumerate(args.turn, 1):
-        wav = synthesize(reply, request=request)
+        wav = speak(reply, request=request)
         with (args.folder / f"{i:03d}.wav").open("xb") as dest:
             dest.write(wav)
 

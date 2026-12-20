@@ -11,7 +11,7 @@ class GestureTests(unittest.TestCase):
     x = np.random.default_rng(91).normal(0, .04, 24000).astype("f")
 
     def test_gestures_and_rest(self):
-        for reply, action in (("ここだけの話だよ。", "lean_in"), ("えへへ。", "ease_back")):
+        for reply, action in (("おやすみ。", "lean_in"), ("えへへ。", "ease_back")):
             scene = Scene()
             base = render(self.x, 24000)
             for expected in (action, "", "", action):
@@ -50,7 +50,7 @@ class GestureTests(unittest.TestCase):
         scene = Scene()
         speak = binaural_tts(lambda text: stream.getvalue(), scene=scene)
         wav = speak("内緒だよ。")
-        self.assertEqual(scene.last_gesture, "lean_in")
+        self.assertEqual((scene.last_gesture, scene.position), ("secret", "left-ear"))
         meta = sf.info(BytesIO(wav))
         self.assertEqual((meta.samplerate, meta.channels, meta.subtype), (RATE, 2, "PCM_24"))
         speak = binaural_tts(lambda text, voice: ((self.x*32767).astype("i2"), 24000), scene=scene)
