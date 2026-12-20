@@ -147,6 +147,7 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(sf.info(BytesIO(clip)).subtype, "PCM_16")
             self.assertEqual(list(relay.server.sessions.items()), scenes)
             self.assertEqual(get_json(p.port, "/health")["delivery"], "approach")
+            self.assertEqual(get_json(p.port, "/health")["quality"]["whisper"], "voiced")
         relay.start(replace(p, mode="Standard"))
         relay.preview("左耳")
         self.assertNotIn("instructions", server.payload)

@@ -119,6 +119,8 @@ class App:
         label(row, "小さめの音量で再生します").pack(side="right")
         self.delivery = label(third, "")
         self.delivery.pack(anchor="w")
+        self.quality = label(third, "")
+        self.quality.pack(anchor="w")
         self.sound = None
         self.monitor()
         self.status = tk.Label(root, bg=BG, fg=MUTED, font=("Yu Gothic UI", 10),
@@ -136,6 +138,18 @@ class App:
                   "soft": "Emotion · 柔らかな小声", "emotion": "Emotion · 感情表現",
                   "carry": "Emotion · 前の感情の余韻"}
         self.delivery.configure(text="直近の合成指示    " + (labels[server.last_delivery] if server else "中継停止中"))
+        q = server.last_quality if server else None
+        parts = []
+        if q:
+            if q["whisper"] != "off":
+                parts.append({"breathy": "囁きの特徴あり", "voiced": "声の響きが強め",
+                              "uncertain": "囁き判定保留"}[q["whisper"]])
+            for edge, name in (("head", "冒頭"), ("tail", "語尾")):
+                if q[edge] != "clean":
+                    parts.append(name + ("の孤立音を抑制" if q[edge] == "isolated" else "をフェード"))
+            if q["gain_db"]:
+                parts.append(f'{q["gain_db"]:.1f} dB')
+        self.quality.configure(text="音声チェック    " + ("  /  ".join(parts) or ("補正なし" if q else "—")))
         self.root.after(400, self.monitor)
 
     def silence(self):

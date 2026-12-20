@@ -152,6 +152,7 @@ class Scene:
         self._tone = ""
         self._until = 0.
         self.last_arrival = None
+        self.last_quality = None
         self._pending = None
 
     @property

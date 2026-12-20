@@ -49,6 +49,7 @@ class Server(ThreadingHTTPServer):
         self.options = dict(position=position, secret_side=secret_side)
         self.sessions = OrderedDict()
         self.last_delivery = "waiting"
+        self.last_quality = None
         self.lock = Lock()
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -116,7 +117,8 @@ class Handler(BaseHTTPRequestHandler):
         acting, motion = self.server.settings()
         mode = "Emotion" if acting else "Standard"
         self.send(200, json.dumps(dict(status="ok", service="sasayaki",
-                                       mode=mode, motion=motion, delivery=self.server.last_delivery)).encode())
+                                       mode=mode, motion=motion, delivery=self.server.last_delivery,
+                                       quality=self.server.last_quality)).encode())
 
     def do_GET(self):
         if not self.allowed():
@@ -202,6 +204,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
             if not preview:
                 self.server.remember(key, scene)
+            self.server.last_quality = scene.last_quality
             self.server.last_delivery = result
             done = perf_counter()
         timing = (f"tts;dur={(ready-start)*1000:.3f}, "

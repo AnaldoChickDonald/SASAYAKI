@@ -8,6 +8,7 @@ import soundfile as sf
 
 from .core import RATE, Scene
 from .gesture import validate_gesture
+from .quality import finish
 
 
 def binaural_tts(synthesize, *, scene=None, acting=False):
@@ -50,6 +51,7 @@ def render_result(result, scene, text, request, sasayaki_gesture, applied):
             audio = audio.astype("float32") / 32768
     y = scene.render(audio, rate, request=request, reply=text, commit=False,
                      gesture=sasayaki_gesture, delivery=applied, comfort=True)
+    quality = finish(y, applied)
     if wav:
         out = BytesIO()
         sf.write(out, y, RATE, format="WAV", subtype="PCM_24")
@@ -57,4 +59,5 @@ def render_result(result, scene, text, request, sasayaki_gesture, applied):
     else:
         output = y, RATE
     scene.commit()
+    scene.last_quality = quality
     return output
