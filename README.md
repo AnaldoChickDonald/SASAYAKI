@@ -1,0 +1,125 @@
+# SASAYAKI
+
+**「反対の耳で話して」が、ひとつ前の声の位置で変わる。**
+
+[English](README.en.md) · [試聴用 WAV](demo/) · [Python で会話に組み込む](#会話に組み込む) · [MIT License](LICENSE)
+
+SASAYAKI は、音声をヘッドホン向けのステレオに変換する Python ライブラリとコマンドラインツールです。Irodori などで合成した台詞や、自分で録音した声をそのまま使えます。変換はローカルで完結し、GPU や音声モデルは不要です。
+
+会話アプリでは、利用者の指示文と合成済みの返答を `Scene` に渡します。「少し離れて」なら左右を保ったまま距離を取り、「続きは？」ならその場から話し続けます。音声認識や会話生成の仕組みは自由に選べます。
+
+## まずは8秒、聴き比べる
+
+イヤホンかヘッドホンを着けて、低めの音量からお試しください。左右の違いを確かめるには、端末側のモノラル再生をオフにします。
+
+| 試聴音 | 聴きどころ |
+| --- | --- |
+| [01 原音](demo/source.wav) | 中央で鳴るチャイムと風の音。録音を使わずに生成しました。 |
+| [02 正面を通る](demo/front.wav) | 右耳から顔の前を通り、左耳に届きます。 |
+| [03 背後を回る](demo/back.wav) | 同じ右耳から背中側を通り、左耳に届きます。 |
+
+**ヘッドホンで比較するには** リポジトリの ZIP を展開して [demo/index.html](demo/index.html) をブラウザーで開きます。インストール不要で、再生位置を保ったまま音源を切り替えられます。経路の違いが出やすいのは **3.25秒付近** です。GitHub のファイル画面では HTML のソースが表示されます。
+
+## 最初の WAV を作る
+
+Python 3.10 以上を用意し、展開したフォルダで実行します。仮想環境を使い、同梱の原音を左耳に配置してみましょう。
+
+**Windows / PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\sasayaki.exe demo/source.wav left.wav --position left-ear
+```
+
+**macOS / Linux**
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+sasayaki demo/source.wav left.wav --position left-ear
+```
+
+デスクトップの環境によっては libsndfile が別途必要です。コマンドの一覧は `python -m sasayaki --help` で確認できます。以下の例は仮想環境を有効にして実行します。Windows で有効化を省く場合は `sasayaki` と `python` を上記の実行ファイルのパスに置き換えてください。
+
+### 正面から近づく、背後を回る
+
+```sh
+sasayaki demo/source.wav approach.wav --position front --to right-ear
+sasayaki demo/source.wav cross.wav --position right-ear --to left-ear --via back --seconds 6.5
+```
+
+| 位置 | 指定値 |
+| --- | --- |
+| 正面、正面の近く、正面の遠く、背後 | `front` · `near` · `far` · `back` |
+| 左右の耳元 | `left-ear` · `right-ear` |
+| 左右の近く | `left-close` · `right-close` |
+| 少し離れて横に立つ | `left-side` · `right-side` |
+
+- `--position` は開始位置です。省略時は正面で、`--to` がなければ同じ位置に留まります。
+- 左右を横切る経路は `--via front` または `--via back` で選びます。既定は正面です。
+- `--seconds` は音声の長さ以内で指定します。省略時は末尾の無音を考慮し、最後のひと言に余裕を残して到着します。自動設定の上限は12.2秒です。
+- 入力は 8〜192 kHz のモノラルまたはステレオ WAV。左右を平均して一つの音源にするため、逆相の成分は消えます。声だけのモノラルがおすすめです。
+- 出力は **48 kHz / 24 bit PCM / ステレオ**。既存ファイルは上書きしません。長い WAV は一時ディスクを使って分割処理します。出力は 4 GiB 未満です。
+
+## 会話に組み込む
+
+会話ごとに一つの `Scene` を作り、音声合成エンジンが出力した発話を一つずつ渡します。位置を変える指示がなければ、次の台詞も同じ場所から聞こえます。
+
+```python
+import soundfile as sf
+from sasayaki import RATE, Scene
+
+scene = Scene()
+x, sr = sf.read("demo/source.wav", dtype="float32")  # 実際には合成済みの台詞
+first = scene.render(x, sr, request="左耳に来て")
+second = scene.render(x, sr, request="続きを聞かせて")
+third = scene.render(x, sr, request="背後を回って右耳に来て")
+assert scene.position == "right-ear"
+sf.write("third.wav", third, RATE, subtype="PCM_24")
+```
+
+[3つの発話を書き出すサンプル](examples/conversation.py) は、新しい出力フォルダを指定して実行できます。
+
+```sh
+python examples/conversation.py turns --turn "左耳に来て" demo/source.wav --turn "続きを聞かせて" demo/source.wav --turn "背後を回って右耳に来て" demo/source.wav
+```
+
+- 配列の入力は −1〜1 の浮動小数点、出力は形状 `(frames, 2)` の float32 です。
+- `request` は日本語の限られた表現をルールで判定します。左右の指定がない耳元への移動は直近の側を使い、初回は右になります。アプリで行き先を決める場合は `to` と `via` を使えます。
+- 再生中断に備えるには `target = scene.resolve(request)` で行き先を決め、`scene.render(x, sr, request=request, to=target, commit=False)` で作成し、再生成功後に `scene.commit(target)` を呼びます。
+- 発話単位の音響処理に対応しています。会話生成、音声合成、通話接続、短いパケットのリアルタイム処理は含みません。
+
+### 同じ指示を左右から試す
+
+[比較用サンプル](examples/compare_turns.py) を `python examples/compare_turns.py` で実行すると、`turns-comparison/` に各11秒の WAV が2本できます。開始位置だけを変え、同じチャイムを5つの返答に見立てます。下の時刻は各返答の開始、表の位置はその返答の到着先です。
+
+| 開始 | 指示文 | 左耳スタート | 右耳スタート |
+| --- | --- | --- | --- |
+| 0.00秒 | 続きを聞かせて | 左耳 | 右耳 |
+| 2.25秒 | 少し離れて | 左に立つ | 右に立つ |
+| 4.50秒 | もう少し近づいて | 左の近く | 右の近く |
+| 6.75秒 | 背後を回って反対の耳元で話して | 右耳 | 左耳 |
+| 9.00秒 | 続きを聞かせて | 右耳のまま | 左耳のまま |
+
+## 音響と制約
+
+左右への到達時間の差、頭による音の遮り、距離に応じた音色と反射を計算で近似します。ピッチと話速は操作しません。前後や距離の感じ方は耳の形や再生環境によって変わります。
+
+任意で `--hrir table.npy` または `Scene(hrir="table.npy")` に信頼できる外部の頭部インパルス応答を指定できます。48 kHz、浮動小数点、形状 `(360, 2, 128)`、チャンネル順は左・右、0度が正面、90度が左、270度が右、基準遅延25サンプルです。SOFA の直接入力には対応していません。
+
+## テストとデモの再生成
+
+```sh
+python -m unittest discover -s tests -v
+python examples/demo.py
+```
+
+試聴ページと同梱 WAV を一つにまとめる場合は、標準ライブラリだけで動く `python examples/pack_demo.py` を実行します。生成した `dist/SASAYAKI-demo.html` は単体で開けます。
+
+デモの出力先は `demo-generated/` です。既存の WAV は上書きしません。
+
+## ライセンス
+
+[MIT License](LICENSE) · [依存ライブラリと素材の扱い](NOTICES.md)
