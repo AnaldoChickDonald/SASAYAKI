@@ -1,0 +1,163 @@
+"""Local, utterance-based proxy for OpenAI-compatible WAV synthesis."""
+import argparse
+from collections import OrderedDict
+from http.client import HTTPConnection, HTTPException
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import re
+from threading import Lock
+from time import perf_counter
+from urllib.parse import urlsplit
+
+from .core import POSITIONS, Scene
+from .tts import binaural_tts
+
+
+class Server(ThreadingHTTPServer):
+    def __init__(self, upstream, port=18086, *, position="front", gestures=True):
+        url = urlsplit(upstream)
+        if (url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost")
+                or url.username is not None or url.query or url.fragment
+                or url.path.rstrip("/") not in ("", "/v1", "/v1/audio/speech")):
+            raise ValueError("Use a local HTTP speech server, e.g. http://127.0.0.1:8080")
+        self.backend = url.port or 80
+        if self.backend == port:
+            raise ValueError("Choose different ports for SASAYAKI and the speech server")
+        if position not in POSITIONS:
+            raise ValueError("Unknown position")
+        self.options = dict(position=position, gestures=gestures)
+        self.sessions = OrderedDict()
+        self.lock = Lock()
+        super().__init__(("127.0.0.1", port), Handler)
+
+    def scene(self, key):
+        if key not in self.sessions:
+            if len(self.sessions) >= 64:
+                self.sessions.popitem(last=False)
+            self.sessions[key] = Scene(**self.options)
+        self.sessions.move_to_end(key)
+        return self.sessions[key]
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # Never log text, session names, URLs or audio.
+
+    def send(self, status, data, kind="application/json", timing=None):
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        if timing:
+            self.send_header("Server-Timing", timing)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def fail(self, status, message):
+        self.send(status, json.dumps({"error": {"message": message}}).encode())
+
+    def allowed(self):
+        port = self.server.server_port
+        return (self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}")
+                and "Origin" not in self.headers and "Transfer-Encoding" not in self.headers)
+
+    def upstream(self, body=None):
+        conn = HTTPConnection("127.0.0.1", self.server.backend, timeout=90)
+        try:
+            headers = {"Content-Type": "application/json"}
+            if self.headers.get("Authorization"):
+                headers["Authorization"] = self.headers["Authorization"]
+            conn.request("GET" if body is None else "POST", self.path, body, headers)
+            response = conn.getresponse()
+            limit = 32 * 1024 * 1024
+            data = response.read(limit + 1)
+            if len(data) > limit or 300 <= response.status < 400:
+                raise ValueError("Invalid upstream response")
+            return response.status, data
+        finally:
+            conn.close()
+
+    def do_GET(self):
+        if not self.allowed():
+            return self.fail(403, "Local clients only")
+        if self.path == "/health":
+            return self.send(200, b'{"status":"ok","service":"sasayaki"}')
+        if self.path != "/v1/models":
+            return self.fail(404, "Unknown path")
+        try:
+            status, data = self.upstream()
+        except (OSError, ValueError, HTTPException):
+            return self.fail(502, "Speech server unavailable")
+        self.send(status, data)
+
+    def do_POST(self):
+        if not self.allowed():
+            return self.fail(403, "Local clients only")
+        if self.path != "/v1/audio/speech":
+            return self.fail(404, "Unknown path")
+        if self.headers.get_content_type() != "application/json":
+            return self.fail(415, "Send JSON")
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 1048576:
+                return self.fail(413, "Require a JSON body up to 1 MiB")
+            self.connection.settimeout(15)
+            payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload, dict) or not isinstance(payload.get("input"), str):
+                raise ValueError
+            text = payload["input"]
+            request = payload.pop("sasayaki_request", "")
+            key = self.headers.get("X-Sasayaki-Session", "default")
+            if (not text.strip() or not isinstance(request, str)
+                    or not re.fullmatch(r"[a-zA-Z0-9_.-]{1,80}", key)):
+                raise ValueError
+            if payload.get("response_format", "wav") != "wav" or payload.get("stream"):
+                return self.fail(400, "Only complete WAV responses are supported")
+            payload["response_format"] = "wav"
+            body = json.dumps(payload, allow_nan=False).encode()
+        except (ValueError, OSError, RecursionError):
+            return self.fail(400, "Invalid speech request")
+
+        # Keep replies ordered for the single local synthesizer.
+        with self.server.lock:
+            start = perf_counter()
+            try:
+                status, data = self.upstream(body)
+            except TimeoutError:
+                return self.fail(504, "Speech server timed out")
+            except (OSError, ValueError, HTTPException):
+                return self.fail(502, "Speech server unavailable")
+            if status != 200:
+                return self.fail(status, "Speech server rejected the request")
+            ready = perf_counter()
+            scene = self.server.scene(key)
+            try:
+                out = binaural_tts(lambda _: data, scene=scene)(text, request=request)
+            except (ValueError, RuntimeError, OSError, EOFError):
+                return self.fail(502, "Expected a valid mono or stereo WAV")
+            done = perf_counter()
+        timing = (f"tts;dur={(ready-start)*1000:.3f}, "
+                  f"sasayaki;dur={(done-ready)*1000:.3f}")
+        self.send(200, out, "audio/wav", timing)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", required=True, help="Local speech.cpp server URL")
+    parser.add_argument("--port", type=int, default=18086)
+    parser.add_argument("--position", choices=POSITIONS, default="front")
+    parser.add_argument("--no-gestures", action="store_true")
+    args = parser.parse_args()
+    try:
+        with Server(args.upstream, args.port, position=args.position,
+                    gestures=not args.no_gestures) as server:
+            print(f"SASAYAKI http://127.0.0.1:{server.server_port}/v1/audio/speech", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    except (ValueError, OSError, OverflowError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

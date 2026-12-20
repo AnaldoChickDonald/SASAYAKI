@@ -25,6 +25,12 @@ Use a fresh output name. Mono and stereo WAV inputs at 8–192 kHz are supported
 
 Choose `front`, `near`, `far`, `back`, or combine `left-` or `right-` with `ear`, `close` or `side`. Omit `--to` for a fixed position. For crossings, use `--via front` or `--via back`. Omitting `--seconds` leaves time at the destination near the end of the line.
 
+## Change only the TTS endpoint
+
+With your local speech.cpp / Irodori server running, run `sasayaki-serve --upstream http://127.0.0.1:8080` using its actual port. Point your native client at `http://127.0.0.1:18086/v1/audio/speech` or use `http://127.0.0.1:18086/v1` for its speech API base. Keep your voice and model options. Use Ctrl+C to stop. Only local HTTP and whole WAV replies are supported. Browser Origin requests are rejected. The response is 48 kHz stereo PCM24. Keep stereo enabled during playback.
+
+The default front position supports automatic text gestures. Use `--position left-ear` to start at the ear. Listener commands require the optional JSON field `sasayaki_request`, consumed locally. Use `X-Sasayaki-Session` to separate conversations (64 most recent sessions, one shared default). The proxy forwards Authorization to the configured local server. Check `/health` for the proxy and `/v1/models` for the upstream. See Server-Timing for synthesis and processing times.
+
 ## Keep a voice in place between turns
 
 ```python
