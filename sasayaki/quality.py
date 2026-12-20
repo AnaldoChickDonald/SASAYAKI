@@ -2,8 +2,7 @@
 import numpy as np
 
 from .gesture import _EAR, _APPROACH
-
-FRAME = 240  # 5 ms
+from .interference import FRAME, suppress
 
 
 def _whisper(y, power, approach):
@@ -80,6 +79,11 @@ def finish(y, delivery=""):
     report["head"] = _edge(y, levels, False)
     end = levels if len(y) == n*FRAME else energy(y[-n*FRAME:]).max(axis=1)
     report["tail"] = _edge(y, end, True)
+    count, leading = suppress(y, levels)
+    if count:
+        report["interior"] = count
+    if leading:
+        report["head"] = "tone"
     if delivery in (_EAR, _APPROACH):
         report["whisper"] = _whisper(y, power, delivery == _APPROACH)
     # Fixed gain across the line retains the dynamics and interaural ratio.

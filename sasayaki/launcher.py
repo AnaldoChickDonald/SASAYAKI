@@ -172,9 +172,11 @@ class App:
             if q["whisper"] != "off":
                 parts.append({"breathy": "囁きの特徴あり", "voiced": "声の響きが強め",
                               "uncertain": "囁き判定保留"}[q["whisper"]])
+            if q.get("interior"):
+                parts.append(f'途中の高音を抑制 {q["interior"]}件')
             for edge, name in (("head", "冒頭"), ("tail", "語尾")):
                 if q[edge] != "clean":
-                    parts.append(name + ("の孤立音を抑制" if q[edge] == "isolated" else "をフェード"))
+                    parts.append(name + ("の孤立音を抑制" if q[edge] in ("isolated", "tone") else "をフェード"))
             if q["gain_db"]:
                 parts.append(f'{q["gain_db"]:.1f} dB')
         self.quality.configure(text="音声チェック    " + ("  /  ".join(parts) or ("補正なし" if q else "—")))
