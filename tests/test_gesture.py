@@ -47,7 +47,7 @@ class GestureTests(unittest.TestCase):
     def test_tts_bytes_and_array(self):
         stream = BytesIO()
         sf.write(stream, self.x, 24000, format="WAV")
-        scene = Scene()
+        scene = Scene(secret_side="left")
         speak = binaural_tts(lambda text: stream.getvalue(), scene=scene)
         wav = speak("内緒だよ。")
         self.assertEqual((scene.last_gesture, scene.position), ("secret", "left-ear"))

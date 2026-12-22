@@ -11,7 +11,7 @@ class CharacterTests(TestCase):
     samples = np.random.default_rng(931).normal(0, .03, 96000).astype("f")
 
     def test_distance_window(self):
-        s = Scene()
+        s = Scene(secret_side="left")
         for text, end in [("ここだけの話、聞いて。", "left-ear"), ("うん。", "left-ear"),
                           ("それでね、まだ続くんだ。", "left-ear"), ("うん。", "front")]:
             s.render(self.samples, reply=text)
@@ -54,17 +54,25 @@ class CharacterTests(TestCase):
             y = s.render(self.samples, reply="えへへ、照れちゃうね。")
             path = np.array(s.last_path["points"])
             self.assertEqual(path.shape, (50, 2))
-            self.assertTrue(np.all(path[:, 0] == 0))
+            self.assertTrue(np.all(path[:, 0] <= 0))
+            self.assertTrue(-11.3 < path[:, 0].min() < -5.)
+            self.assertEqual(s.position, "front")
+            self.assertEqual(s.last_path["kind"], "shy")
+            previous = Scene(character=character, adaptive=False)
+            previous.render(self.samples, reply="えへへ、照れちゃうね。")
+            old_path = np.array(previous.last_path["points"])
+            self.assertTrue(np.all(old_path[:, 0] == 0))
             low, high = {"Natural": (-.15, -.13), "Shy": (-.24, -.19),
                          "Cheerful": (-.10, -.06), "Gentle": (-.10, -.06),
                          "Intimate": (-.08, -.04)}[character]
-            self.assertTrue(low < path[:, 1].min() < high)
+            self.assertTrue(low < old_path[:, 1].min() < high)
+            self.assertTrue(low*.84-.008 < path[:, 1].min() < high*.84+.008)
             frozen = Scene(character=character, motion="off")
             np.testing.assert_array_equal(frozen.render(self.samples, reply="えへへ。"), render(self.samples))
             if character == "Natural":
                 np.testing.assert_array_equal(y, Scene().render(self.samples, reply="えへへ、照れちゃうね。"))
             if character == "Shy":
-                self.assertLess(path[:, 1].min(), -.19)
+                self.assertLess(path[:, 1].min(), -.18)
             for options in [dict(request="動かないで"), dict(gesture="still")]:
                 s = Scene(character=character)
                 np.testing.assert_array_equal(s.render(self.samples, reply="やったね！", **options), render(self.samples))

@@ -107,26 +107,88 @@ def _equalize(x, bank, blend):
     return normal + (filtered(warm) - normal) * blend
 
 
-def _convolve(x, angle, near, *, bank, standing, route):
-    h = _filters(bank)[0]
-    passing = route in ("front","back")
-    if passing:
-        h = _passing_filters(bank)
-    # Only convolve the contiguous region traversing each one-degree sector.
-    y = np.zeros((len(x), 2), dtype='f')
+@lru_cache(maxsize=1)
+def _fidelity_filters():
+    """Gently compensate the common high-frequency loss of the stock KU100.
+
+    Estimate *joint* power in broad bands, never invert a notch at one
+    ear. One symmetric FIR per direction is shared by the pair. Folding
+    the filters into the bank avoids runtime EQ switches or level tracking.
+    """
+    h, base, warm = _filters(None)
+    n = 2048
+    f = np.fft.rfftfreq(n, 1/RATE)
+    # Each row is indexed by -azimuth. Use a representative proximity for
+    # calibration only; the render still follows the original depth curve.
+    side = -np.sin(np.deg2rad(np.arange(len(h))))[:, None]
+    depth = .30 + .55*np.abs(side)
+    far = np.maximum(0., side*np.array([1., -1.]))
+    gain = _gain(-22*depth*far)
+    pair = np.fft.rfft(h, n) * gain[:, :, None]
+    eq = (1-depth)*np.fft.rfft(base, n) + depth*np.fft.rfft(warm, n)
+    power = np.mean(abs(pair)**2, axis=1) * abs(eq)**2
+    ref = power[:, (f >= 300) & (f < 2000)].mean(axis=1, keepdims=True)
+    centers = np.geomspace(5000, 16000, 14)
+    bands = np.exp(-.5*((f[None,:]/centers[:,None]-1.)/.09)**2)
+    bands /= bands.sum(axis=1, keepdims=True)
+    loss = -10*np.log10((power @ bands.T)/ref)
+    boost = np.clip(.86*loss, 0., 10.)
+    boost *= np.interp(centers, [12500., 16000.], [1., .50])
+    # No deliberate boost of sibilants in the 2–4 kHz range or ultrasonic
+    # content. Keep the original mid-band gain and the two-ear phase.
+    knots = np.r_[4100., centers, 19000.]
+    half = 40
+    window = np.hanning(2*half+1)
+    out = np.empty((*h.shape[:2], h.shape[2]+2*half), dtype='f')
+    for i, curve in enumerate(boost):
+        db = np.interp(f, knots, np.r_[0., curve, 0.])
+        impulse = np.fft.irfft(_gain(db))
+        fir = np.r_[impulse[-half:], impulse[:half+1]] * window
+        fir /= fir.sum()
+        for ear in (0,1):
+            out[i, ear] = np.convolve(h[i, ear], fir)
+    return out
+
+
+def _sectors(x, y, h, angle, offset):
+    """Interpolate one monotonic sweep, retaining the FIR history across its crest."""
+    support = h.shape[-1]
+    # A symmetric correction extends the impulse equally on both sides.
+    lead = 25 + (support-128)//2
     ascending = angle[-1]>=angle[0]
     axis = angle if ascending else -angle
     # Front crossings use a continuous axis through zero, e.g. -90 to +90.
     for i in range(int(np.floor(angle.min())), int(np.floor(angle.max()))+2):
         center = i if ascending else -i
-        first, last = np.searchsorted(axis,[center-1,center+1])
+        first, last = np.searchsorted(axis,[center-1,center+1]) + offset
         if first==last:
             continue
         use = slice(first,last)
-        lo, hi = max(0, first-128), last+128
-        weight = 1-np.abs(angle[use]-i)
+        lo, hi = max(0, first-support), last+support
+        weight = 1-np.abs(angle[first-offset:last-offset]-i)
         for c in (0, 1):
-            y[use,c] += np.convolve(x[lo:hi], h[-i%360,c])[first-lo+25:last-lo+25]*weight
+            y[use,c] += np.convolve(x[lo:hi], h[-i%360,c])[first-lo+lead:last-lo+lead]*weight
+
+
+def _convolve(x, angle, near, *, bank, standing, route, crest=None, turns=None, fidelity=False):
+    if fidelity and (bank is not None or route is not None):
+        raise ValueError("Fidelity requires the script renderer's built-in KU100")
+    h = _fidelity_filters() if fidelity else _filters(bank)[0]
+    passing = route in ("front","back")
+    if passing:
+        h = _passing_filters(bank)
+    # Only convolve the contiguous region traversing each one-degree sector.
+    y = np.zeros((len(x), 2), dtype='f')
+    if turns is not None:
+        first = 0
+        for end in (*turns, len(angle)):
+            _sectors(x, y, h, angle[first:end], first)
+            first = end
+    elif crest is not None and 0 < crest < len(angle):
+        _sectors(x, y, h, angle[:crest], 0)
+        _sectors(x, y, h, angle[crest:], crest)
+    else:
+        _sectors(x, y, h, angle, 0)
     side = np.sin(np.deg2rad(angle))
     positive = np.maximum(near, 0)
     negative = np.maximum(-near, 0)

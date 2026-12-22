@@ -16,7 +16,11 @@ _NEAR = r"(?:近[づ付]いて|近[づ付]けて|近寄って|寄って|近く(?
 _TRAVEL = r"(?:来て|きて|行って|いって|戻って|戻して|移動して(?:来て|きて)?|回り込んで|回って)"
 _DIRECTION = re.compile(
     _SIDE + r"(?:で|に|から|へ|まで|の方で|の方に)?も?、?(?:もう少し|ちょっと|そっと|優しく|少しずつ|ゆっくり)?"
-    r"(?P<action>" + _VOICE + "|" + _NEAR + "|" + _TRAVEL + r"|変えて|して|お願い(?:します)?)" + _ASK + "$")
+    r"(?P<action>(?:(?:来て|きて)、?(?:そっと|優しく)?)?" + _VOICE + "|" + _NEAR + "|" + _TRAVEL
+    + r"|変えて|して|お願い(?:します)?)" + _ASK + "$")
+_WHISPER_REQUEST = re.compile(
+    r"(?:(?:ねえ|じゃあ|今度は|次は|もう一度|もう一回|ちょっと|少し|そっと|優しく|やさしく|小さく|ゆっくり|もっと)、?)*"
+    r"(?:囁いて|ささやいて|囁き声で話して|ささやき声で話して)" + _ASK + "$")
 _EAR = re.compile(r"(?:(?:お?耳(?:元|もと)で|近くで)(?:そっと|優しく)?(?:囁いて|ささやいて)|"
                   r"耳(?:元|もと)(?:で" + _VOICE + r"|(?:に|へ)?(?:戻って|戻して|来て|きて))|息[もを]?吹きかけて)" + _ASK + "$")
 # A particle or an explicit change cue distinguishes a request from a fragment
@@ -123,6 +127,7 @@ def placement(text):
     if _STOP.search(text):
         return
     body = re.sub(r"\s+", "", text).rstrip("ー〜～っ。！？!?…、")
+    body = re.sub(r"(?<=耳)で内緒話を?して|(?<=耳元)で内緒話を?して", "で囁いて", body)
     parts = re.split(r"[。！？!?]+", body)
     last = parts[-1]
     # Recognizers can split the target off after the request ("近づいて？右耳に").
@@ -172,7 +177,10 @@ def placement(text):
     want = re.search(r"(左|右)(?:側|隣)?(?:で|から)聞こえるように(?:して|なるといい)(?:ほしい|かも)?(?:ね)?$", last)
     if want:
         return Move("side", want[1])
-    if _EAR.search(last):
+    care = re.fullmatch(r"(?:(左|右)の?)?耳(?:かき|掃除)(?:を)?して" + _ASK, body)
+    if care:
+        return Move("ear", care[1] or "")
+    if _EAR.search(last) or _WHISPER_REQUEST.fullmatch(body):
         return Move("ear")
     relative = re.search(r"(?:もっと|もう少し|もうちょっと|あと少し)(近く|遠く)(?:で|に|へ)?(?:お願い)?$", last)
     if relative:

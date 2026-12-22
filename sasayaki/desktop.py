@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import soundfile as sf
 
+from .ear import EarSettings
 from .tuning import Tuning
 from .language import tr
 from .interference import cleanup_name
@@ -48,8 +49,10 @@ class Profile:
     character: str = "Natural"
     cleanup: str = "normal"
     tuning: Tuning = Tuning()
+    ear_settings: EarSettings = EarSettings()
 
     def __post_init__(self):
+        object.__setattr__(self, "ear_settings", EarSettings.parse(self.ear_settings))
         object.__setattr__(self, "tuning", Tuning.parse(self.tuning))
         backend, _ = endpoint(self.original)
         if type(self.port) is not int or not 1024 <= self.port <= 65535:
@@ -81,6 +84,7 @@ class Profile:
             data.setdefault("character", "Natural")
             data.setdefault("cleanup", "normal")
             data.setdefault("tuning", Tuning())
+            data.setdefault("ear_settings", EarSettings())
         if not isinstance(data, dict) or set(data) != set(asdict(cls())):
             raise ValueError(tr('設定ファイルが不完全です。'))
         return cls(**data)
@@ -89,6 +93,8 @@ class Profile:
 def save_preset(path, profile):
     # Deliberate allowlist: never export the URL, port, client file or enabled state.
     data = {key: getattr(profile, key) for key in ("mode", "motion", "character", "cleanup")}
+    if profile.ear_settings != EarSettings():
+        data["ear_settings"] = asdict(profile.ear_settings)
     if profile.tuning != Tuning():
         data["tuning"] = asdict(profile.tuning)
     atomic_write(path, json.dumps(data, indent=2).encode())
@@ -98,7 +104,7 @@ def read_preset(path):
     if path.stat().st_size > 4096:
         raise ValueError(tr('プリセットのサイズを確認してください。'))
     data = json.loads(path.read_text(encoding="utf-8-sig"))
-    if not isinstance(data, dict) or set(data) - {"tuning"} != {"mode", "motion", "character", "cleanup"}:
+    if not isinstance(data, dict) or set(data) - {"tuning", "ear_settings"} != {"mode", "motion", "character", "cleanup"}:
         raise ValueError(tr('SASAYAKI の演出プリセットを選んでください。'))
     return Profile(**data)
 
@@ -251,9 +257,11 @@ class Relay:
 
     def start(self, p):
         if self.server is not None:
-            self.server.configure(dict(mode=p.mode, motion=p.motion, character=p.character, cleanup=p.cleanup), tuning=p.tuning)
+            self.server.configure(dict(mode=p.mode, motion=p.motion, character=p.character, cleanup=p.cleanup),
+                                  tuning=p.tuning, ear_settings=p.ear_settings)
             return
-        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion, character=p.character, cleanup=p.cleanup, tuning=p.tuning)
+        server = Server(p.original, p.port, acting=p.mode == "Emotion", motion=p.motion, character=p.character, cleanup=p.cleanup,
+                        tuning=p.tuning, ear_settings=p.ear_settings)
         threading.Thread(target=server.serve_forever, args=(.1,), daemon=True).start()
         self.server = server
         try:

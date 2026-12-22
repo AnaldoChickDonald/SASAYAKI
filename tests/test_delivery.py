@@ -27,7 +27,7 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(scene.position, "front")
 
     def test_short_secret_and_user_instruction(self):
-        scene = Scene()
+        scene = Scene(secret_side="left")
         y = scene.render(self.x, request="内緒の話を教えて", reply="内緒だよ。誰にも言わないでね。")
         np.testing.assert_allclose(y, render(self.x, to="left-ear", seconds=.975), atol=1e-6)
         scene.render(self.x, request="もう少し離れて", reply="うん。")

@@ -42,7 +42,7 @@ class Comparison:
         line = line.strip()
         if not line or len(line) > 180 or len(request) > 120:
             raise ValueError(tr('台詞は1〜180文字、指示は120文字以内で入力してください。'))
-        acting, motion, _, _, tuning = server.snapshot()
+        acting, motion, _, _, tuning, ears = server.snapshot()
         # Fix the acting cue to the neutral preset for all comparisons.
         cue = Scene(motion=motion).delivery(line, request=request) if acting else ""
         key = (server.backend, line, request, acting, cue)
@@ -50,7 +50,7 @@ class Comparison:
         start = perf_counter()
         audio = self.audio if cached else self._fetch(server.backend, line, cue)
         ready = perf_counter()
-        scene = Scene(motion=motion, character=character, tuning=tuning)
+        scene = Scene(motion=motion, character=character, tuning=tuning, ear_settings=ears)
         if raw:
             rendered = audio
         else:

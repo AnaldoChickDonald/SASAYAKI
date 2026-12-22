@@ -44,6 +44,13 @@ class EngineTests(TestCase):
                     ("/audio_query", dict(text=[line], speaker=["7"]), b""),
                     ("/synthesis", dict(speaker=["7"]), query),
                     ("/voice", dict(text=[line], model_id=["2"], speaker_id=["7"]), b"")])
+                for name, rate in (("voicevox", 24000), ("style-bert-vits2", 44100)):
+                    wav = BytesIO()
+                    sf.write(wav, .1*np.sin(np.arange(rate)*.05), rate, format="WAV")
+                    audio = adapter(name, server.server_port, 7, 2)(line, request="左耳に来て")
+                    y, sr = sf.read(BytesIO(audio))
+                    self.assertEqual((sr, y.shape), (48000, (48000, 2)))
+                    self.assertGreater(y[-24000:, 0].std(), y[-24000:, 1].std())
                 wav = BytesIO(b"not a WAV")
                 with self.assertRaises((ValueError, RuntimeError)):
                     speak(line)

@@ -34,7 +34,7 @@ class ProxyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.backend = HTTPServer(("127.0.0.1", 0), Backend)
-        cls.proxy = Server(f"http://localhost:{cls.backend.server_port}/v1", 0)
+        cls.proxy = Server(f"http://localhost:{cls.backend.server_port}/v1", 0, secret_side="left")
         for server in (cls.backend, cls.proxy):
             threading.Thread(target=server.serve_forever, daemon=True).start()
             cls.addClassCleanup(server.server_close)
@@ -70,6 +70,26 @@ class ProxyTests(unittest.TestCase):
         info = sf.info(BytesIO(data))
         self.assertEqual((info.channels, info.samplerate, info.subtype), (2, 48000, "PCM_24"))
         self.assertEqual(self.proxy.sessions["default"].last_gesture, "secret")
+
+    def test_context_stays_local_and_is_scoped_to_session(self):
+        for mode in ("Standard", "Emotion"):
+            settings(self.proxy.server_port, mode=mode)
+            self.addCleanup(settings, self.proxy.server_port, mode="Standard")
+            session = {"X-Sasayaki-Session": mode}
+            req = dict(input="うん、聞いてるよ。", sasayaki_listener="今日は疲れちゃって……",
+                       sasayaki_turn="line-1")
+            self.assertEqual(self.call(req, **session)[0], 200)
+            self.assertNotIn("sasayaki_turn", self.backend.payload)
+            self.assertNotIn("sasayaki_listener", self.backend.payload)
+            req.update(input="そっか、話してくれてありがとう。", sasayaki_listener="それでね、帰ったら寝ちゃった。",
+                       sasayaki_turn="line-2")
+            self.assertEqual(self.call(req)[0], 200)
+            self.assertFalse(self.proxy.sessions["default"].last_gesture)
+            self.assertEqual(self.call(req, **session)[0], 200)
+            self.assertEqual(self.proxy.sessions[mode].last_path["kind"], "follow")
+            self.assertNotIn("それでね", str(self.backend.payload))
+            self.assertEqual(self.call(dict(req, sasayaki_listener=3))[0], 400)
+            self.assertEqual(self.call(dict(req, sasayaki_turn=["bad"]))[0], 400)
 
     def test_cleanup_control_and_timing(self):
         port = self.proxy.server_port

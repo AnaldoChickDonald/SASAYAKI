@@ -1,0 +1,33 @@
+name: 不具合報告 / Bug report
+description: 起動、音声、動作に関する問題
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "投稿は公開されます。会話、音声、個人名、パス、URL、認証情報は貼らないでください。"
+  - type: dropdown
+    id: where
+    attributes:
+      label: 使用環境 / Environment
+      options:
+        - Windows ZIP
+        - Python
+        - Browser demo
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 再現手順 / Steps
+      description: 公開用の例文か、同梱デモでの操作を記入してください。
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 期待した動作と実際の結果 / Expected and observed results
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: 任意の診断情報 / Optional diagnostics
+      description: ヘルプ → 報告用の診断情報… で表示された内容を確認してから貼り付けてください。
+      render: text

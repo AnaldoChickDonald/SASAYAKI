@@ -3,15 +3,17 @@ from pathlib import Path
 from time import monotonic
 
 import math
+from random import choice
 
 import numpy as np
 import soxr
 
 from .character import FADE, PROFILES, character_cue, character_name, continues
+from . import dialogue, ear, movement, situations
 from .tuning import Tuning
 from .dsp import RATE, _convolve, _filters
 from .timing import quiet_onset
-from .gesture import (_APPROACH, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
+from .gesture import (_APPROACH, _EAR, _wants_whisper, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
                       motion_name, spatial_instruction, validate_gesture, whisper_preference)
 from .position import placement, travel_route
 
@@ -77,14 +79,17 @@ def _trajectory(start, target, via):
 
 
 def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0., comfort=False,
-            period=2.6, micro=0., trace=None):
+            period=2.6, micro=0., trace=None, motion=None, ear_settings=ear.EarSettings(), previous_intensity=None):
+    ear_settings = ear.EarSettings.parse(ear_settings)
     a, b, near, dest, room, mix, route = _trajectory(start, target, via)
     duration = _duration(size, voiced_end, seconds)
+    ear_scene = start.endswith("-ear") or target.endswith("-ear")
     for offset in range(0, size, BLOCK):
         n = min(BLOCK, size-offset)
-        lo, hi = max(0, offset-PAD), min(size, offset+n+PAD)
-        x = np.pad(read(lo, hi), (PAD-offset+lo, offset+n+PAD-hi))
-        t = np.arange(offset-PAD, offset+n+PAD)
+        pad = ear.PAD if ear_scene else PAD
+        lo, hi = max(0, offset-pad), min(size, offset+n+pad)
+        x = np.pad(read(lo, hi), (pad-offset+lo, offset+n+pad-hi))
+        t = np.arange(offset-pad, offset+n+pad)
         p = np.clip(t/max(1, duration-1), 0., 1.)
         u = p*p*(3.-2.*p)
         angle = a+(b-a)*u
@@ -93,22 +98,42 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.,
         if route:
             proximity -= (1.2 if route == "back" else .88)*np.sin(np.pi*u)**2
         proximity += .055*np.sin(2*np.pi*t/(3.6*RATE))*np.maximum(0., proximity)
-        if pulse:
+        crest = None
+        if motion is not None:
+            pose, knots, phases = motion
+            if t[0] < knots[-1]:
+                phase = np.interp(t, knots, phases)
+                swell = np.sin(np.pi*phase)**2
+                swell[phase == 1] = 0.
+                angle = pose.degrees*swell
+                proximity += pose.depth*swell
+                crest = int(np.argmax(swell))
+                x = movement.directivity(x, phase, pose)
+        elif pulse:
             phase = np.clip(t / max(1, min(size - 1, RATE * period)), 0, 1)
             proximity += pulse * np.sin(np.pi * phase)**2
         if micro:
             # Stay on the same bearing. Start and finish at the exact anchor.
             phase = np.clip(t / max(1, size - 1), 0., 1.)
             proximity += micro * np.sin(np.pi*phase)**2 * np.sin(2*np.pi*t/(RATE*3.1))
+        weight = level = None
+        if ear_scene:
+            level = ear.blend(previous_intensity, ear_settings.intensity, t, size)
+            # Live/WAV trajectories already reach +/-90. Preserve the path around the head.
+            angle, proximity, weight = ear.focus(angle, proximity, fixed_bearing=True, settings=ear_settings, level=level)
         if trace is not None:
             step = RATE // 25
-            trace.extend(zip(angle[PAD:PAD+n:step].tolist(), proximity[PAD:PAD+n:step].tolist()))
+            trace.extend(zip(angle[pad:pad+n:step].tolist(), proximity[pad:pad+n:step].tolist()))
         standing = room+(mix-room)*u if room or mix else None
-        y = _convolve(x, angle, proximity, bank=bank, standing=standing, route=route)[PAD:PAD+n]
+        options = {"crest": crest} if crest is not None else {}
+        y = _convolve(x, angle, proximity, bank=bank, standing=standing, route=route, **options)
+        if weight is not None:
+            ear.finish(y, weight, offset-pad, angle, ear_settings, level=level)
         if comfort and (near > .5 or dest > .5):
             # Both channels share the same envelope to preserve localization.
-            close = np.clip((proximity[PAD:PAD+n] - .5) / .4, 0., 1.)
+            close = np.clip((proximity - .5) / .4, 0., 1.)
             y *= (1. - .22 * close**2 * (3. - 2.*close))[:, None]
+        y = y[pad:pad+n]
         # Linked soft ceiling. Don't normalize each block or each ear separately.
         peak = np.max(abs(y), axis=1)
         hot = peak > .84
@@ -122,13 +147,14 @@ def _last_voice(x):
 
 
 def render(samples, rate=RATE, *, position="front", to=None, via="front",
-           seconds=None, hrir=None):
+           seconds=None, hrir=None, ear_settings=ear.EarSettings()):
     """Convert a complete utterance to (frames, 2) float32 at 48 kHz."""
-    return _render(samples, rate, position, to, via, seconds, hrir, 0.)
+    return _render(samples, rate, position, to, via, seconds, hrir, 0., ear_settings=ear_settings)
 
 
 def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=False,
-            period=2.6, micro=0., trace=None):
+            period=2.6, micro=0., trace=None, direction=None, metadata=None,
+            ear_settings=ear.EarSettings(), previous_intensity=None):
     x = _mono(samples)
     if not 8000 <= rate <= 192000:
         raise ValueError("Supported input rates: 8000–192000 Hz")
@@ -136,22 +162,38 @@ def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=Fals
         x = soxr.resample(x, rate, RATE)
     if not len(x):
         raise ValueError("Clip too short")
+    motion = movement.plan(x, *direction, pulse, period) if direction and pulse else None
+    if motion:
+        pose = motion[0]
+        metadata.update(kind=pose.kind, degrees=pose.degrees, depth=pose.depth, face_db=pose.turn_db,
+                        arrive_s=round(motion[1][32]/RATE, 4), leave_s=round(motion[1][33]/RATE, 4))
     chunks = _blocks(lambda a,b: x[a:b], len(x), _last_voice(x), position,
-                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort, period, micro, trace)
-    return np.concatenate(list(chunks))
+                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort, period, micro, trace, motion, ear_settings, previous_intensity)
+    audio = np.concatenate(list(chunks))
+    return movement.presence(audio, motion) if motion else audio
 
 
 class Scene:
     """Render successive TTS utterances. State is local to this object."""
-    def __init__(self, position="front", *, hrir=None, gestures=True, secret_side="left",
-                 motion="normal", character="Natural", tuning=Tuning()):
+    def __init__(self, position="front", *, hrir=None, gestures=True, secret_side="random",
+                 motion="normal", character="Natural", tuning=Tuning(), adaptive=True, ear_settings=ear.EarSettings()):
+        self.ear_settings = ear.EarSettings.parse(ear_settings)
+        self.adaptive = adaptive
+        self._context = dialogue.Context()
         if position not in POSES:
             raise ValueError("Unknown position")
         self.position = position
         self.side = "left" if position.startswith("left") else "right"
-        if secret_side not in ("left", "right"):
-            raise ValueError("Choose left or right for secret_side")
-        self._secret_side = self.side if position.startswith(("left-", "right-")) else secret_side
+        if secret_side not in ("left", "right", "random"):
+            raise ValueError("Choose left, right or random for secret_side")
+        # Resolve once for delivery, previews and playback. Frontal gestures
+        # keep their usual bearing regardless of the upcoming ear choice.
+        self._random_ear = secret_side == "random" and not position.startswith(("left-", "right-"))
+        lateral = position.startswith(("left-", "right-"))
+        self._secret_side = self.side if lateral else ("left" if self._random_ear else secret_side)
+        self._ear_side = choice(("left", "right")) if self._random_ear and not lateral else self._secret_side
+        self._situation = ""
+        self._situation_until = 0.
         self._visiting = False
         self.hrir = _bank(hrir)
         self.gestures = gestures
@@ -192,6 +234,8 @@ class Scene:
         move = placement(request)
         if not move:
             return self.position
+        if move.kind == "ear" and not move.side:
+            return self._ear_side + "-ear"
         side = {"左": "left", "右": "right",
                 "opposite": "right" if self.side=="left" else "left"}.get(move.side, self.side)
         if move.kind in ("stand", "side", "ear"):
@@ -204,7 +248,27 @@ class Scene:
             return side+("-close" if self.position.endswith("-side") else "-ear")
         return "near" if move.kind == "near" else "far"
 
-    def _plan(self, request, reply, to, gesture, duration):
+    def _ear_request(self, request, listener, kind):
+        # A split reply must not replay a listener's relative direction.
+        if not request and listener and kind != "part":
+            move = placement(listener)
+            if move and move.kind == "ear":
+                request = listener
+        return request
+
+    def _interpret(self, request, reply, listener, turn, hint):
+        dialogue.validate(listener, turn)
+        if not self.adaptive or hint != "auto" or not self.gestures or self.motion == "off":
+            return ""
+        if turn and turn == self._context.turn and self._context.handled:
+            return "part"
+        now = monotonic()
+        kind = dialogue.classify(listener, reply, request, self._context.pending_until > now)
+        if listener and kind == self._context.event and now < self._context.until:
+            return "still"
+        return kind
+
+    def _plan(self, request, reply, to, gesture, duration, kind=""):
         target = self.resolve(request) if to is None else to
         still = hold_position(request, self._still)
         hint = validate_gesture(gesture)
@@ -216,12 +280,21 @@ class Scene:
         free = (self.gestures and self.motion != "off" and not still and not directed
                 and "そのまま" not in request and hint != "still"
                 and (hint == "auto" or not blocks_gesture(request)))
-        secret = hint == "secret" or (hint == "auto" and visiting and is_secret(reply))
+        if kind in ("still", "pending", "part") or (kind == "topic" and duration < .9):
+            free = False
+        secret = hint == "secret" or (hint == "auto" and visiting and (is_secret(reply) or kind == "secret"))
         if (visiting and hint == "auto" and self._visits_left and monotonic() < self._visit_until
-                and continues(reply, request)):
+                and kind != "topic" and (continues(reply, request) or kind == "continue")):
             secret = True
+        situation = self._situation if monotonic() < self._situation_until else ""
         if directed:
             visiting = False
+        elif (self.adaptive and free and hint == "auto" and duration >= .45
+              and (visiting or self.position == "front") and kind not in ("topic", "skip")
+              and not blocks_gesture(request) and reply
+              and (move := situations.follow(reply, situation, self._ear_side, close_side=self._secret_side))):
+            scene, destination = move
+            return target, still, "secret" if scene == "aside" else "", destination, True, scene
         elif free and visiting and (reply or hint != "auto") and not secret and "ないで" not in request:
             # Only undo a spontaneous move. Never reset a listener-selected ear.
             destination = "front"
@@ -230,18 +303,29 @@ class Scene:
             cue = gesture_for(request, reply) if hint == "auto" else hint
             if hint == "auto":
                 cue = character_cue(self.character, cue, reply, request)
+                if not blocks_gesture(request):
+                    if kind in ("topic", "skip"):
+                        cue = ""
+                    elif kind == "secret":
+                        cue = "secret"
+                    elif kind in movement.PROFILES and not cue:
+                        cue = "ease_back" if kind == "shy" else "lean_in"
             if cue == "secret" and duration >= .45:
-                destination = self._secret_side + "-ear"
+                destination = self._ear_side + "-ear"
                 visiting = True
                 gesture = cue
             elif (cue != "secret" and duration >= .9
                   and (self._turns_since is None or self._turns_since >= profile.rest)):
                 gesture = cue
-        return target, still, gesture, destination, visiting
+        # An interrupted or completed scene must not interpret a later 'other side'.
+        keep = situation if visiting and not free and not directed else ""
+        return target, still, gesture, destination, visiting, keep
 
-    def delivery(self, reply, *, request="", gesture="auto"):
+    def delivery(self, reply, *, request="", gesture="auto", listener="", turn=""):
         """Preview the intention. Actual duration gates are applied after synthesis."""
-        _, _, cue, end, _ = self._plan(request, reply, None, gesture, math.inf)
+        kind = self._interpret(request, reply, listener, turn, gesture)
+        request = self._ear_request(request, listener, kind)
+        _, _, cue, end, _, _ = self._plan(request, reply, None, gesture, math.inf, kind)
         allow = whisper_preference(request, self._allow_whisper)
         primary = spatial_instruction(reply, request, self.position, end, cue, allow)
         if (not primary and self._tone and monotonic() < self._until
@@ -251,15 +335,17 @@ class Scene:
         return primary
 
     def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
-               seconds=None, commit=True, gesture="auto", delivery="", comfort=False):
+               seconds=None, commit=True, gesture="auto", delivery="", comfort=False, listener="", turn=""):
         """Use commit=False to preview. Call commit() after successful playback."""
         route = via or travel_route(request) or "front"
         self._pending = None
         if not 8000 <= rate <= 192000:
             raise ValueError("Supported input rates: 8000–192000 Hz")
-        plan = self._plan(request, reply, to, gesture, len(samples) / rate)
+        kind = self._interpret(request, reply, listener, turn, gesture)
+        request = self._ear_request(request, listener, kind)
+        plan = self._plan(request, reply, to, gesture, len(samples) / rate, kind)
         automatic = gesture == "auto"
-        target, still, gesture, destination, visiting = plan
+        target, still, gesture, destination, visiting, situation = plan
         profile = MOTIONS[self.motion]
         arrival = None
         if (seconds is None and delivery == _APPROACH and destination.endswith("-ear")
@@ -267,7 +353,9 @@ class Scene:
             arrival = quiet_onset(samples, rate)
             seconds = arrival
         if destination != target and seconds is None:
-            seconds = min(1.05, .65 * len(samples) / rate)
+            crossing = (situation == "switched" and self.position.endswith("-ear")
+                        and destination != self.position)
+            seconds = min(2.2 if crossing else 1.05, .65 * len(samples) / rate)
         lean, retreat, period, micro = PROFILES[self.character if automatic else "Natural"]
         pulse = {"lean_in": .18*lean, "ease_back": -.14*retreat}.get(gesture, 0.) * profile.scale
         # Micro-movements only accompany a permitted gesture, never during a hold.
@@ -280,13 +368,42 @@ class Scene:
             repeat = (gesture, count+1)
         elif automatic and not gesture and self.position == destination == "front" and not still:
             repeat = self._repeat
-        trace = []
+        trace, metadata = [], {}
+        direction = None
+        if self.adaptive and automatic and pulse:
+            profile_name = kind if kind in movement.PROFILES else ("shy" if pulse < 0 else "lean")
+            direction = (profile_name, self._secret_side)
+        previous = self.last_path.get("earIntensity") if self.position.endswith("-ear") and self.last_path else None
+        scene = situation or ("secret" if gesture == "secret" or is_secret(reply) else "")
+        if not scene:
+            scene = situations.recognize(reply)
+        if not scene and not destination.endswith("-ear") and previous is None:
+            scene = "natural"
+        whispered = (_wants_whisper(request) or situations.whispered(reply)
+                     or (delivery == _EAR and not scene and previous != "standard"))
+        level = ear.select(self.ear_settings, scene, whispered=whispered, previous=previous)
+        settings = ear.EarSettings(level, self.ear_settings.whisper_boost)
+        metadata.update(earIntensity=level, earActive=self.position.endswith("-ear") or destination.endswith("-ear"))
         y = _render(samples, rate, self.position, destination, route, seconds, self.hrir,
-                    pulse, comfort, period, micro, trace)
+                    pulse, comfort, period, micro, trace, direction, metadata, settings,
+                    previous if self.ear_settings.intensity == 'auto' else None)
         path = dict(start=self.position, end=destination, route=route, seconds=len(y)/RATE,
-                    points=trace, character=self.character)
+                    points=trace, character=self.character, **metadata)
+        same = bool(turn and turn == self._context.turn)
+        pending = self._context.pending_until if same else 0.
+        if kind == "pending" and not still and target == "front" and to is None:
+            pending = monotonic() + 20.
+        handled = bool(gesture or still or self.position != destination or kind in ("part", "pending", "still", "topic"))
+        event, until = self._context.event, self._context.until
+        if kind == "topic" or to is not None or placement(request) is not None:
+            event, until = "", 0.
+        elif listener and gesture and kind in ("care", "joy", "praise"):
+            event, until = kind, monotonic()+30.
+        context = dialogue.Context(turn, pending, handled or (same and self._context.handled), event, until)
+        move = placement(request)
+        self._pending_pin = to is not None or bool(move and move.side)
         self._pending = (*plan, whisper_preference(request, self._allow_whisper),
-                         next_tone(delivery) or FADE.get(delivery, ""), arrival, path, is_secret(reply), repeat)
+                         next_tone(delivery) or FADE.get(delivery, ""), arrival, path, is_secret(reply), repeat, context, same)
         if commit:
             self.commit()
         return y
@@ -295,20 +412,25 @@ class Scene:
         """Commit the latest preview, or manually set an explicit position."""
         if target is not None and target not in POSES:
             raise ValueError("Unknown position")
+        pinned = True
         if self._pending and (target is None or self._pending[0] == target):
-            (_, self._still, self.last_gesture, target, self._visiting,
-             self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret, self._repeat) = self._pending
+            pinned = self._pending_pin
+            (_, self._still, self.last_gesture, target, self._visiting, situation,
+             self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret, self._repeat, self._context, same) = self._pending
+            if situation and not same:
+                self._situation_until = monotonic() + 24.
+            self._situation = situation
             if self._tone not in FADE.values():
                 self._until = monotonic() + 30
             if self._visiting and (self.last_gesture == "secret" or secret):
                 self._visits_left = 2
                 self._visit_until = monotonic() + 30
-            else:
+            elif not same:
                 self._visits_left = max(0, self._visits_left - 1) if self._visiting else 0
             # Count completed replies so a change of profile takes effect immediately.
             if self.last_gesture:
                 self._turns_since = 0
-            elif self._turns_since is not None:
+            elif not same and self._turns_since is not None:
                 self._turns_since += 1
         elif target is None:
             raise ValueError("No preview to commit")
@@ -319,8 +441,15 @@ class Scene:
             self.last_path = None
             self._repeat = ("", 0)
             self._visiting = False
+            self._situation = ""
+            self._context = dialogue.Context()
         self._pending = None
+        # Prepare the next independent approach only after a committed return.
+        if self._random_ear and target == "front" and self.position.startswith(("left-", "right-")):
+            self._ear_side = choice(("left", "right"))
         self.position = target
         if target.startswith(("left-", "right-")):
             self.side = target.split("-")[0]
-            self._secret_side = self.side
+            if pinned:
+                self._random_ear = False
+            self._secret_side = self._ear_side = self.side

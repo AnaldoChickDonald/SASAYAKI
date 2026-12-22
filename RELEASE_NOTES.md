@@ -1,8 +1,121 @@
-# SASAYAKI 0.9.4 ・ 公開候補版 / Release candidate
+# SASAYAKI v0.13.1 Beta
+
+台詞だけで動く5場面を追加しました。内緒話の次の一言、耳かき中の反対側への移動、添い寝の距離の持続、お別れのタイミングを調整しました。紹介ページでは同じ位置から原音・会話・台本を切り替えられます。
+
+会話と台本の内容に合わせ、耳元の音響が自然・ゼロ距離（F）・密着の間で滑らかに切り替わります。詳細設定で固定することもできます。紹介ページでは同じ台詞で5場面を比較できます。囁きの自動補正は個別に解除できます。紹介ページの左耳への接近デモで、再生位置を保ったまま4通りを比較できます。Windows・Python・試聴用のファイル名は `0.13.1b1` です。
+
+- 試聴は Showcase ZIP を展開して index.html を開きます。Windows は Windows-x64 ZIP、Python は wheel、開発用は Source ZIP を使います。
+- デモ音声には [クレジットと条件](demo/voices/README.md) があります。合成モデル・話者用参照素材は含みません。
+- Windows の再ビルドは tools/build_windows.py を使用します。配布物の licenses/sources にある3ファイルを dist/sources に置き、同じ依存バージョンで実行してください。
+
+Use the new ear comparison in the offline Showcase. Default playback keeps the previous F rendering. Ear intensity and whisper gain are independent. See the README for measurements and input limitations.
+
+---
+
+# SASAYAKI v0.13.0 Beta
+
+紹介ページのプレーヤーで、同じ音声を原音・会話の自動演出・指示付き会話・台本演出に切り替えて試せます。演技の比較は別に4場面を収録しました。どちらも同じ新しい合成話者です。README に処理時間と測定条件を追加しました。
+
+- 試聴のみなら Showcase ZIP を展開し、最上位の index.html を開きます。
+- Windows アプリは Windows-x64 ZIP、Python は wheel、開発用は Source ZIP です。ファイルのバージョン表記は `0.13.0b1` です。
+- 音声デモは CC BY-SA 3.0 です。クレジットと加工内容は [試聴の記録](demo/voices/README.md) にあります。音声合成モデルは付属しません。
+- 今回の変更は試聴、説明、配布準備が中心です。台本の先読みは会話中継には適用されません。定位の感じ方には個人差があります。
+
+Extract the Showcase ZIP and open index.html to switch between automatic chat, directed chat and a staged script. Four additional scenes compare Standard and Emotion with a new synthetic voice. Both READMEs include local performance measurements. Beta filenames use 0.13.0b1.
+
+---
+
+# SASAYAKI 0.12.0 ・ ローカル評価版 / Local evaluation build
+
+台本の中で感情と心理的な距離を短い返事にも引き継ぎます。顔の向きと上半身の動きは音声の間や余韻に合わせます。設定は「感情の持続と顔・身体の動き」で切り替えられます。LLMは任意です。
+
+Short responses can retain the posture of the preceding line. A small turn of the head and a change of body position follow the performance. Use `--no-presence` for the prior rendering style.
+
+---
+
+## SASAYAKI 0.11.0 ・ ローカル評価版 / Local evaluation build
+
+音声の息継ぎ候補、台詞内の間、語尾の余韻に合わせて、台本から決めた動きを調整します。デスクトップの「息継ぎ・間・語尾に動きを合わせる」か CLI の `--no-sync` で比較できます。既存WAVの変換には音声認識モデルもLLMも不要です。
+
+Script rendering can now time existing gestures to likely breaths, pauses and fading endings. Disable audio sync to compare with 0.10.0. There is no new runtime dependency.
+
+---
+
+## SASAYAKI 0.10.0 ・ ローカル評価版 / Local evaluation build
+
+台本の場面ごとに準備・接近・滞在・中断・復帰・終了の動きを組み立てます。TXT と lines JSON から演出案を作成でき、ローカル Irodori があればWAVにも書き出せます。ローカルLLMは任意です。標準・0.9.9・0.9.7の各方式はLLMなしで使えます。通話の中継や声の設定は変更しません。
+
+Scene staging adds six situations and an optional local language model. Preview from a script alone or create stereo audio with a local Irodori server. Previous WAV staging modes remain available.
+
+---
+
+## SASAYAKI 0.9.9 ・ ローカル評価版 / Local evaluation build
+
+タグのない日本語の台本に、呼びかけから打ち明け話に移るときの接近、耳かき中の確認、話題を変えたときの後退を追加しました。数え上げのような繰り返しでは接近を更新しません。演出は結合情報の順序と間を使います。台本ごとに状態を初期化し、実時間の通話と中継の動作は変えません。
+
+Untagged Japanese dialogue now uses preceding and upcoming lines to stage approach, short stays and withdrawal. The offline script renderer includes aggregate coefficients. No training audio, transcripts or recognition models are bundled. Explicit performance tags and 0.9.7 classic staging remain available.
+
+---
+
+## SASAYAKI 0.9.8 ・ ローカル評価版 / Local evaluation build
+
+台本から自動演出する際に、直前の声の位置、台詞の種類、耳元の効果音の間隔を考慮します。左右の移動には会話上の手掛かりを使います。短い確認の台詞は直前の耳に残し、場面の切り替わりでは距離を戻します。耳元の演技を確実に指定する場合は、引き続き演技タグや個別の効果音クリップをお使いください。音声合成先と会話用の中継には変更ありません。
+
+Offline script rendering now considers preceding positions and Japanese dialogue cues. Compare with 0.9.7 via **Use classic staging**. No third-party recordings, transcripts, acoustic feature files or speech models are included in this update.
+
+---
+
+## SASAYAKI 0.9.7 ・ 公開候補版 / Release candidate
+
+## 台本から自動演出
+
+Windows の「台本から自動演出」と Python の `sasayaki-script` を追加しました。[使い方](README.md) ・ [Windows 手順](WINDOWS.md)。SHINOさんの台本と音声を使い、演技タグと前後の流れから距離と角度を決めます。個別 WAV と結合後のマスターに対応します。通常の会話モードと既存の試聴デモはこれまで通りです。
+
+**Script rendering** reads japanese-tts-asmr scripts with WAV takes or a timestamped master. See [instructions](README.en.md). Delivery and sound effects must already be present in the input. No third-party tool, model or voice is included with this feature.
+
+---
+
+## SASAYAKI 0.9.6 ・ 公開候補版 / Release candidate
+
+## 声の間に合わせた動きと聴き比べ
+
+喜びは早めに寄り、気遣いや眠気では少し長く留まります。動きの頂点は声の続く箇所を優先し、短い台詞では留まる時間も短くします。動きを推定するための追加の音声合成や外部通信はありません。
+
+[公開用デモ](demo/voices/index.html)は同じ架空の声の合成素材を使い、4場面の Standard と Emotion を Natural・標準で再処理しました。定位図はレンダリング時の軌跡を表示します。イヤホンで「喜び」の短い接近と「眠気」のゆっくりした戻りを比べてください。[比較条件と再配布時のクレジット](demo/voices/README.md)。
+
+- Windows x64 用は `SASAYAKI-0.9.6-Windows-x64.zip` を展開し、[導入手順](WINDOWS.md)に従ってください。
+- Python 用は `sasayaki_audio-0.9.6-py3-none-any.whl` です。
+- 音声デモは `SASAYAKI-0.9.6-Voice-Demo.zip` を展開して index.html を開くか、単独の HTML を開いてください。
+
+## Timing and listening demo
+
+Conversational gestures favor sustained audio over quiet gaps. Joy has an early, brief hold. Sleepy and caring replies linger a little longer. Short lines have shorter holds. The [offline player](demo/voices/index.html) follows the rendered positions of all eight processed clips. All four scenes use Natural with normal motion. The [demo credits](demo/voices/README.md) apply when sharing the audio. Perceived distance and direction depend on the listener and headphones.
+
+---
+
+## SASAYAKI 0.9.5
+
+## 会話に合わせた動き（0.9.5）
+
+Standard と Emotion の両方で、標準の自発動作が有効です。URL を変更するだけでも、日本語の返答を手掛かりに気遣い、ねぎらい、喜び、軽いからかい、呼びかけ、照れ、おやすみを区別します。例えば「よく頑張ったね」では少し顔を寄せ、「えへへ、照れちゃう」では顔をそらして引きます。短い相づちでは動きを控えます。台詞に「ここだけの話」とあるときの耳元への移動は、正面での小さなしぐさとは別です。
+
+Natural・標準では正面から約10〜16度の範囲で、基本は同じ側に寄ります。方向は直近に指定した側、初期値は左です。距離と顔の向きは声のある区間に合わせて変えます。顔の向きは高音の届き方による近似です。左右指定、静止、動きオフ、手動の演出を優先します。Python で従来の正面動作を使う場合は `Scene(adaptive=False)` を指定してください。
+
+Windows用のファイル名は `SASAYAKI-0.9.5-Windows-x64.zip`、Python用は `sasayaki_audio-0.9.5-py3-none-any.whl` です。[導入と更新](WINDOWS.md) ・ [会話アプリとの連携](README.md)。今回の変更はPC版が対象です。日本語の判定は規則に基づき、聞こえ方には個人差があります。
+
+## Conversational gestures in 0.9.5
+
+Standard and Emotion infer small movements from Japanese replies. The default Natural profile approaches on the same side at about 10–16 degrees. A gentle high-frequency change simulates mouth direction. Secret asides can move all the way to the ear. Explicit placement and holds take priority. Use `Scene(adaptive=False)` for the earlier frontal gestures.
+
+For more context, the local relay and `binaural_tts` accept optional `sasayaki_listener` (current listener text, up to 1024 characters) and `sasayaki_turn` (one ID per reply, up to 80 ASCII letters, digits, dots, hyphens or underscores). Reuse that ID for consecutive parts of one reply. Neither field is passed to the speech engine. Use separate `X-Sasayaki-Session` values per conversation. For `Scene.delivery` and `Scene.render`, use `listener` and `turn`. Direct placement still uses `sasayaki_request` or `request`.
+
+---
+
+## SASAYAKI 0.9.4 ・ 公開候補版 / Release candidate
 
 ## 今回試してほしいこと
 
-1. イヤホンを両耳に着け、小さな音量で[内緒話のデモ](demo/voices/index.html)を聴いてください。Standard は原音を使い、Emotion は同じ台詞を演技指示付きで再合成しています。収録済みのデモなので、今回の調整値は反映されません。
+1. イヤホンを両耳に着け、小さな音量で[内緒話のデモ](demo/voices/index.html)を聴いてください。Standard は原音を使い、Emotion は同じ台詞を演技指示付きで再合成しています。
 2. Windows 版では Shy と「照れ」を選び、引く幅を100%から130%に変えて「設定を適用」を押します。同じ台詞で距離の差を確認できます。「感情の持続」で後続の台詞も試せます。
 3. 同じ方向への自発的な動きが短い間隔で続くと、3回目から深さと時間が変化します。設定を0に戻すと一定です。感情を検出する頻度や、聞き手が指定した耳への経路は変えていません。
 4. Language / 言語から英語表示に切り替えられます。話す言葉や日本語の指示はそのままです。

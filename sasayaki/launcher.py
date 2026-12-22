@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from uuid import uuid4
+from .ear import EarSettings
 from .tuning import Tuning
 from .language import LANG, preference, tr
 from .character import CHARACTERS
@@ -39,7 +40,7 @@ class App:
         self.studio = None
         self.cancel_preview = False
         self.busy = False
-        root.title(tr('SASAYAKI 0.9.4  •  立体音響'))
+        root.title(tr('SASAYAKI 0.13.1 Beta  •  立体音響'))
         root.configure(bg=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -63,12 +64,48 @@ class App:
         self.badge.pack(side="right")
         self.buttons = []
         menu = tk.Menu(root)
+        scripts = tk.Menu(menu, tearoff=False)
+        self.script_mode = tk.StringVar(value="local")
+        self.llm_port = None
+        self.sync_audio = tk.BooleanVar(value=True)
+        self.presence = tk.BooleanVar(value=True)
+        self.fidelity = tk.BooleanVar(value=False)
+        scripts.add_command(label=tr("台本だけで演出案を保存…"), command=lambda: self.script_text(False))
+        scripts.add_command(label=tr("台本をIrodoriで読み上げてWAVに保存…"), command=lambda: self.script_text(True))
+        scripts.add_separator()
+        scripts.add_command(label=tr("個別のWAVから…"), command=lambda: self.script_export(False))
+        scripts.add_command(label=tr("結合済みWAVから…"), command=lambda: self.script_export(True))
+        scripts.add_separator()
+        for value, label in (("local", tr("場面演出（LLM不要）")), ("llm", tr("ローカルLLMで演出…")),
+                             ("flow", tr("従来の会話連動（0.9.9）")), ("classic", tr("旧版の動きを使う（0.9.7）"))):
+            scripts.add_radiobutton(label=label, variable=self.script_mode, value=value,
+                                    command=self.choose_planner if value == "llm" else None)
+        scripts.add_separator()
+        scripts.add_checkbutton(label=tr("息継ぎ・間・語尾に動きを合わせる"), variable=self.sync_audio)
+        scripts.add_checkbutton(label=tr("感情の持続と顔・身体の動き"), variable=self.presence)
+        scripts.add_checkbutton(label=tr("囁きの高域を補正（試験版）"), variable=self.fidelity)
+        menu.add_cascade(label=tr("台本から自動演出"), menu=scripts)
+        ears = tk.Menu(menu, tearoff=False)
+        self.intensity = tk.StringVar(value=self.saved.ear_settings.intensity)
+        self.whisper_boost = tk.BooleanVar(value=self.saved.ear_settings.whisper_boost)
+        ears.add_radiobutton(label=tr("場面に合わせて自動"), value="auto", variable=self.intensity)
+        fixed = tk.Menu(ears, tearoff=False)
+        for level, label in (("natural", tr("自然")), ("standard", tr("ゼロ距離（F）")), ("intimate", tr("密着"))):
+            fixed.add_radiobutton(label=label, value=level, variable=self.intensity)
+        ears.add_cascade(label=tr("詳細設定 · 強さを固定"), menu=fixed)
+        ears.add_separator()
+        ears.add_checkbutton(label=tr("小さな囁きの音量を自動補正"), variable=self.whisper_boost)
+        ears.add_command(label=tr("中継は「設定を適用」で反映"), state="disabled")
+        menu.add_cascade(label=tr("耳元の音響"), menu=ears)
         presets = tk.Menu(menu, tearoff=False)
         presets.add_command(label=tr("動きを調整…"), command=self.adjust)
         presets.add_separator()
         presets.add_command(label=tr('演出設定を保存…'), command=lambda: self.preset_file(True))
         presets.add_command(label=tr('演出設定を読み込む…'), command=lambda: self.preset_file(False))
         menu.add_cascade(label=tr('プリセット'), menu=presets)
+        help_menu = tk.Menu(menu, tearoff=False)
+        help_menu.add_command(label=tr("報告用の診断情報…"), command=self.support)
+        menu.add_cascade(label=tr("ヘルプ"), menu=help_menu)
         languages = tk.Menu(menu, tearoff=False)
         for code, title in (("ja", "日本語"), ("en", "English")):
             languages.add_command(label=title, command=lambda c=code: self.language(c))
@@ -173,6 +210,95 @@ class App:
         if auto:
             root.after(80, self.initial)
 
+    def choose_planner(self):
+        from tkinter.simpledialog import askinteger
+        port = askinteger(tr("ローカルLLM"), tr("台詞を送るこのPCのLLMポート（127.0.0.1）"),
+                          initialvalue=self.llm_port or 18090, minvalue=1, maxvalue=65535,
+                          parent=self.root)
+        self.llm_port = port
+        if port is None:
+            self.script_mode.set("local")
+
+    def ear_options(self):
+        return EarSettings(self.intensity.get(), self.whisper_boost.get())
+
+    def script_options(self):
+        mode = self.script_mode.get()
+        return dict(llm_port=self.llm_port if mode == "llm" else None,
+                    classic=mode == "classic", flow=mode == "flow", sync=self.sync_audio.get(),
+                    presence=self.presence.get(), fidelity=self.fidelity.get(), ear_settings=self.ear_options())
+
+    def script_done(self, report, output):
+        source = report[0].get("planner")
+        status = {"local": tr("場面演出"), "llm": tr("ローカルLLM"),
+                  "fallback": tr("LLMを利用できないため場面演出で完了")}.get(source, "")
+        self.note(tr("書き出し完了（{}区間）").format(len(report))+" "+status+"\n"+output)
+
+    def script_text(self, audio):
+        from .script_input import render_text, plan_script
+        from .desktop import endpoint
+        if self.busy:
+            return
+        options = self.script_options()
+        if not audio and (options["flow"] or options["classic"]):
+            self.note(tr("演出案の作成は場面演出かローカルLLMを選んでください。"), True)
+            return
+        source = filedialog.askopenfilename(parent=self.root, title=tr("台本を選択"),
+                                            filetypes=[("TXT / JSON", "*.txt *.json")])
+        if not source:
+            return
+        if audio:
+            try:
+                port, _ = endpoint(self.url.get().strip())
+                if str(port) == self.port.get():
+                    raise ValueError(tr("中継前のIrodoriのURLを指定してください。"))
+            except ValueError as exc:
+                self.note(str(exc), True)
+                return
+        ext = "wav" if audio else "json"
+        output = filedialog.asksaveasfilename(parent=self.root, initialfile="binaural.wav" if audio else "plan.json",
+                                             defaultextension="."+ext, filetypes=[(ext.upper(), "*."+ext)])
+        if not output:
+            return
+        def work():
+            if audio:
+                return render_text(source, output, tts_port=port, **options)
+            return plan_script(source, output, llm_port=options["llm_port"], presence=options["presence"])
+        self.run(work, lambda rows: self.script_done(rows, output))
+        self.note(tr("台本の場面を確認しています…"))
+
+    def script_export(self, assembled):
+        from .script import render_script
+        if self.busy:
+            return
+        def choose(title, ext="json"):
+            return filedialog.askopenfilename(parent=self.root, title=title,
+                                              filetypes=[(ext.upper(), "*."+ext)])
+        script = choose(tr("1 / 4　台本 JSON（lines）"))
+        if not script:
+            return
+        timeline = choose(tr("2 / 4　時刻入り JSON（--timeline の出力）") if assembled else
+                          tr("2 / 4　結合用 JSON（clips）"))
+        if not timeline:
+            return
+        if assembled:
+            source = choose(tr("3 / 4　結合済みのマスター WAV"), "wav")
+        else:
+            source = filedialog.askdirectory(parent=self.root, mustexist=True,
+                                             title=tr("3 / 4　各クリップの WAV が入ったフォルダー"))
+        if not source:
+            return
+        output = filedialog.asksaveasfilename(parent=self.root, title=tr("4 / 4　新しいステレオ WAV を保存"),
+                                               initialfile="binaural.wav", defaultextension=".wav",
+                                               filetypes=[("WAV", "*.wav")])
+        if not output:
+            return
+        options = {"master": source} if assembled else {"takes": source}
+        options.update(self.script_options())
+        self.run(lambda: render_script(script, timeline, output, **options),
+                 lambda rows: self.script_done(rows, output))
+        self.note(tr("台本をもとに立体音響を合成しています…"))
+
     def language(self, code):
         try:
             path = preference()
@@ -221,7 +347,7 @@ class App:
         return win
 
     def performance(self):
-        return dict(character=self.character.get(), mode=self.mode.get(), tuning=self.tuning,
+        return dict(character=self.character.get(), mode=self.mode.get(), tuning=self.tuning, ear_settings=self.ear_options(),
                     motion=MOVES[self.motion.get()], cleanup=STRENGTHS[self.cleanup.get()])
 
     def preset_file(self, save):
@@ -240,6 +366,8 @@ class App:
             else:
                 preset = read_preset(path)
                 self.tuning = preset.tuning
+                self.intensity.set(preset.ear_settings.intensity)
+                self.whisper_boost.set(preset.ear_settings.whisper_boost)
                 self.mode.set(preset.mode)
                 self.character.set(preset.character)
                 self.motion.set(next(k for k,v in MOVES.items() if v == preset.motion))
@@ -305,7 +433,7 @@ class App:
         if self.busy or not self.relay.server:
             return
         if self.relay.server.snapshot() != (self.mode.get() == "Emotion", MOVES[self.motion.get()],
-                                            self.character.get(), STRENGTHS[self.cleanup.get()], self.tuning):
+                                            self.character.get(), STRENGTHS[self.cleanup.get()], self.tuning, self.ear_options()):
             self.note(tr('先に「設定を適用」を押してください。'))
             return
         self.silence()
@@ -358,6 +486,13 @@ class App:
         self.status.configure(text=text, fg=ACCENT if error else MUTED)
         if self.studio:
             self.studio.note.configure(text=text.splitlines()[0][:60])
+
+    def support(self):
+        report = support_report(self.saved, self.relay.server is not None)
+        if messagebox.askyesno(tr("報告用の診断情報…"), report + "\n\n" +
+                               tr("この内容だけをコピーしますか？ 自動送信はしません。"), parent=self.root):
+            self.root.clipboard_clear()
+            self.root.clipboard_append(report)
 
     def refresh(self):
         if self.studio:
@@ -434,7 +569,7 @@ class App:
                     enabled.save(self.state)
                 except Exception:
                     if old:
-                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1], character=before[2], cleanup=before[3]), tuning=before[4])
+                        old.configure(dict(mode="Emotion" if before[0] else "Standard", motion=before[1], character=before[2], cleanup=before[3]), tuning=before[4], ear_settings=before[5])
                     else:
                         self.relay.stop()
                     raise
@@ -503,6 +638,28 @@ class App:
         self.root.destroy()
 
 
+def support_report(profile, running):
+    """Include only known codes. Never copy URLs, paths, log messages or user text."""
+    from .desktop import audio_check
+    try:
+        audio_check()
+        test = "ok"
+    except Exception:
+        test = "failed"
+    level = profile.ear_settings.intensity
+    level = level if level in ("auto", "natural", "standard", "intimate") else "unknown"
+    return "\n".join((
+        "SASAYAKI 0.13.1b1",
+        "build=" + ("portable" if getattr(sys, "frozen", False) else "python"),
+        "platform=" + ("windows" if sys.platform == "win32" else "other"),
+        "relay=" + ("running" if running else "stopped"),
+        "saved_mode=" + ("Emotion" if profile.mode == "Emotion" else "Standard"),
+        "saved_ear=" + level,
+        "saved_boost=" + ("on" if profile.ear_settings.whisper_boost else "off"),
+        "audio_self_test=" + test,
+    ))
+
+
 def main():
     import msvcrt
     root = tk.Tk()
@@ -524,12 +681,42 @@ def main():
                 restore(Profile.load(app.state), app.state)
                 if read_config(client)[2] != app.saved.original or Profile.load(app.state).enabled:
                     raise RuntimeError("Restore failed")
+                if "audio_self_test=ok" not in support_report(app.saved, False):
+                    raise RuntimeError("Diagnostics failed")
                 app.adjust().destroy()
                 app.open_studio()
                 app.studio.window.withdraw()
                 root.update_idletasks()
                 app.studio.close()
                 audio_check()
+                # Smoke-test the frozen script renderer without an external TTS.
+                from .script import render_script
+                import numpy as np
+                import soundfile as sf
+                folder = Path(folder)
+                (folder/"lines.json").write_text('{"lines":[{"id":"a","text":"<whisper>Hi</whisper>"}]}')
+                (folder/"clips.json").write_text('{"clips":[{"file":"a.wav"}]}')
+                sf.write(folder/"a.wav", np.r_[np.zeros(7200), .1*np.sin(.05*np.arange(16800))], 48000)
+                app.intensity.set("intimate")
+                app.whisper_boost.set(False)
+                if app.performance()["ear_settings"] != EarSettings("intimate", False):
+                    raise RuntimeError("Ear controls failed")
+                rows = render_script(folder/"lines.json", folder/"clips.json", folder/"out.wav",
+                                     **app.script_options())
+                if rows[0]["cue"] != "whisper" or sf.info(folder/"out.wav").channels != 2:
+                    raise RuntimeError("Script export failed")
+                from .script_input import plan_script
+                (folder/"story.txt").write_text("耳かきしてあげる。\n綿棒を取ってくるね。\nお待たせ。", encoding="utf8")
+                story = plan_script(folder/"story.txt", folder/"plan.json")
+                if not app.script_options()["presence"]:
+                    raise RuntimeError("Expression staging unavailable")
+                (folder/"mood.txt").write_text("照れちゃうね。\nうん。",encoding="utf8")
+                if not plan_script(folder/"mood.txt")[1].get("carried"):
+                    raise RuntimeError("Expression continuity failed")
+                if not app.script_options()["sync"] or "onsetSec" not in rows[0]:
+                    raise RuntimeError("Audio timing failed")
+                if story[-1]["phase"] != "resume" or app.script_mode.get() != "local":
+                    raise RuntimeError("Scene planning failed")
                 app.close()
         except Exception:
             raise SystemExit(1)

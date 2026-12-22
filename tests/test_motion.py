@@ -42,7 +42,7 @@ class MotionTests(unittest.TestCase):
         self.assertEqual(s.position, "right-ear")
 
     def test_turn_scoping_and_motion_change(self):
-        s = Scene(motion="subtle")
+        s = Scene(secret_side="left", motion="subtle")
         s.render(self.x, gesture="still", reply="内緒だよ。")
         self.assertEqual(s.position, "front")
         s.render(self.x, gesture="secret")

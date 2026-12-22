@@ -3,6 +3,7 @@ from pathlib import Path
 import base64
 import hashlib
 import json
+import re
 
 root = Path(__file__).resolve().parents[1]
 src = root / "demo" / "voices"
@@ -20,7 +21,8 @@ for scene in scenes:
 html = (src / "index.html").read_text(encoding="utf-8")
 payload = json.dumps(scenes, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
 page = html.replace('<script src="tracks.js"></script>', '<script>const scenes = ' + payload + ';</script>')
-dest = root / "dist" / "SASAYAKI-Voice-Demo.html"
+version = re.search(r'^version = "([^"]+)"', (root / "pyproject.toml").read_text(encoding="utf8"), re.M)[1]
+dest = root / "dist" / f"SASAYAKI-{version}-Voice-Demo.html"
 dest.parent.mkdir(exist_ok=True)
 dest.write_text(page, encoding="utf-8")
 print(dest, dest.stat().st_size)
@@ -40,6 +42,10 @@ for scene in scenes:
             x = x.repeat(2, axis=1)
         if parts:
             parts.append(np.zeros((21600 if i else 57600, 2)))
+        # Smooth residual offsets at joins in the playlist only.
+        fade = np.sin(np.linspace(0, np.pi/2, round(.005*rate)))[:, None]**2
+        x[:len(fade)] *= fade
+        x[-len(fade):] *= fade[::-1]
         parts.append(x * min(1., 10 ** ((-21 - track["lufs"]) / 20)))
 playlist = dest.with_suffix(".wav")
 sf.write(playlist, np.concatenate(parts), 48000, subtype="PCM_24")

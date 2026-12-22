@@ -1,0 +1,24 @@
+{
+  "clips": [
+    {
+      "id": "0",
+      "startSec": 0.2,
+      "endSec": 2.32
+    },
+    {
+      "id": "1",
+      "startSec": 2.78,
+      "endSec": 4.7
+    },
+    {
+      "id": "2",
+      "startSec": 5.16,
+      "endSec": 6.84
+    },
+    {
+      "id": "3",
+      "startSec": 7.3,
+      "endSec": 9.18
+    }
+  ]
+}

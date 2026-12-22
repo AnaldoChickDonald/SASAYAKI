@@ -1,5 +1,6 @@
 """Console front-end, usable without any TTS engine."""
 import argparse
+from . import ear
 from . import POSITIONS, RATE, convert_wav
 
 
@@ -12,7 +13,10 @@ def main():
     p.add_argument("--via", choices=("front", "back"), default="front", help="左右を横切る経路")
     p.add_argument("--seconds", type=float, help="移動秒数（省略すると音声長に合わせる）")
     p.add_argument("--hrir", help="既定は KU100。外部 .npy または synthetic を指定可能")
+    ear.add_options(p)
     args = p.parse_args()
+    args.ear_settings = ear.EarSettings(args.intensity, args.whisper_boost)
+    del args.intensity, args.whisper_boost
     if not args.to and args.seconds is not None:
         p.error("--seconds には --to が必要です")
     try:

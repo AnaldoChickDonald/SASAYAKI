@@ -6,6 +6,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 
+from .ear import EarSettings
 from .core import BLOCK, RATE, _bank, _blocks, _last_voice, _mono
 
 
@@ -34,7 +35,7 @@ def _prepare(src, tmp):
 
 
 def convert_wav(source, output, *, position="front", to=None, via="front",
-                seconds=None, hrir=None):
+                seconds=None, hrir=None, ear_settings=EarSettings()):
     """Write a new 48 kHz stereo PCM24 WAV and return its frame count."""
     output = Path(output)
     if output.suffix.lower() != ".wav":
@@ -54,7 +55,7 @@ def convert_wav(source, output, *, position="front", to=None, via="front",
             stage = Path(directory) / "render.wav"
             with sf.SoundFile(str(stage), "w", RATE, 2, subtype="PCM_24") as dst:
                 for frames in _blocks(read, size, end, position,
-                                      position if to is None else to, via, seconds, bank):
+                                      position if to is None else to, via, seconds, bank, ear_settings=ear_settings):
                     dst.write(frames)
             # Both files are on the same volume. Never replace an existing name.
             if os.name == "nt":

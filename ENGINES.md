@@ -7,6 +7,14 @@
 | VOICEVOX ENGINE | 下の Python 例 | 模擬サーバーで音声クエリ取得、合成、WAV 変換 |
 | Style-Bert-VITS2 | 下の Python 例 | 模擬サーバーでモデルと話者の指定、合成、WAV 変換 |
 
+## 接続テストの読み方
+
+VOICEVOX と Style-Bert-VITS2 の専用 API は Python アダプター経由です。Windows 中継の URL 置換だけで使えるのは互換の音声合成 API に限られます。専用 API の実モデルでの合成と声質は未確認です。
+
+- [VOICEVOX の実装](https://github.com/VOICEVOX/voicevox_engine/blob/master/voicevox_engine/app/routers/tts_pipeline.py) に合わせ、音声クエリから合成へ JSON を渡します。
+- [Style-Bert-VITS2 の実装](https://github.com/litagin02/Style-Bert-VITS2/blob/master/server_fastapi.py) に合わせ、POST /voice に台詞・モデル番号・話者番号を渡します。
+- 模擬応答で日本語と記号の送信、モノラル WAV の変換、左右の指示、破損した WAV の拒否を検証します。再実行はソースのルートで `python -m unittest discover -s tests -p test_other_engines.py`。
+
 ## Python で動かす
 
 SASAYAKI のソースを展開し、仮想環境で `python -m pip install .` を実行してから、同じフォルダーで使います。各エンジンを別途起動し、ポート・話者・モデルの番号を自分の環境に合わせてください。出力には新しいファイル名を指定します。

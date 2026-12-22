@@ -15,6 +15,16 @@ from sasayaki.server import Server
 
 
 class ReleaseTests(TestCase):
+    def test_support_report(self):
+        from sasayaki.launcher import support_report
+        p = Profile(enabled=True, config="private-name.json", port=50999, original="http://localhost:16543")
+        with patch("sasayaki.desktop.audio_check", side_effect=RuntimeError("sensitive")):
+            report = support_report(p, True)
+        self.assertIn("audio_self_test=failed", report)
+        self.assertIn("relay=running", report)
+        for private in ("private-name", "50999", "localhost", "16543", "sensitive"):
+            self.assertNotIn(private, report)
+
     def test_preset_strips_connection(self):
         p = Profile(mode="Emotion", character="Gentle", cleanup="strong",
                     enabled=True, port=11111, config="client.json")
