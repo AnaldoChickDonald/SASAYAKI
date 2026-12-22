@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SASAYAKI — 音の動きを聴き比べる</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15131a;color:#fcf8f8;font:16px/1.7 system-ui,"Yu Gothic",sans-serif}
+main{max-width:790px;margin:0 auto;padding:clamp(20px,5vw,52px) 22px 32px}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #433c4b;padding-bottom:15px}
+h1{font:500 20px Georgia,serif;letter-spacing:.22em;margin:0}
+small,footer{color:#bdb3c7;font-size:12px;letter-spacing:.06em}
+h2{font:500 clamp(23px,5vw,34px)/1.4 "Yu Mincho",serif;margin:30px 0 6px}
+p{color:#cbc3d2;font-size:14px;margin:6px 0 20px}
+section{background:radial-gradient(ellipse at 50% 38%,#372837,transparent 68%),#211e28;border:1px solid #403844;border-radius:20px;padding:clamp(12px,3vw,24px)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{background:transparent;color:#f4eaf3;font:inherit;border:1px solid #564d5c;border-radius:11px;padding:10px 4px;cursor:pointer;font-size:clamp(13px,3.4vw,16px)}
+button:hover{border-color:#ffc7d5}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button[aria-pressed="true"]{background:#ffcedb;border-color:#ffcedb;color:#391f2b;font-weight:600}
+svg{display:block;margin:6px auto;width:100%;max-width:490px}
+text{fill:#e4d9e7;font:14px system-ui;text-anchor:middle}
+#position{font-size:14px;color:#ffc7d5}#time{font:14px monospace;color:#e7dee9}
+audio{display:block;width:100%;height:43px;margin:14px 0 0}
+#compare{border:0;color:#ffd0dd;text-decoration:underline;text-underline-offset:4px;padding:6px 0;font-size:14px}
+footer{margin-top:28px}a{color:#dbc2d4;text-underline-offset:4px}
+</style>
+<main>
+<header><h1>SASAYAKI</h1><small>HEADPHONE DEMO　/　08 s</small></header>
+<h2>同じ音、ふたつの通り道。</h2>
+<p>イヤホンで、音量を小さめにしてお試しください。再生中も音源を切り替えられます。</p>
+<section aria-label="試聴プレーヤー">
+<nav aria-label="音源">
+<button data-file="source.wav" aria-pressed="false">原音</button>
+<button data-file="front.wav" aria-pressed="true">正面を通る</button>
+<button data-file="back.wav" aria-pressed="false">背後を回る</button>
+</nav>
+<svg viewBox="0 0 420 230" aria-label="上から見た音源の位置の目安" role="img">
+<g fill="none" stroke="#6c5b70" stroke-dasharray="3 5">
+<path d="M338 115 A128 78 0 0 0 82 115"/><path d="M338 115 A128 78 0 0 1 82 115"/>
+</g>
+<path id="arc" d="M338 115 A128 78 0 0 0 82 115" stroke="#eb99b3" fill="none" stroke-width="2"/>
+<g fill="#3f3343" stroke="#e4ccd9" stroke-width="1.6">
+<ellipse cx="173" cy="114" rx="6" ry="12"/><ellipse cx="247" cy="114" rx="6" ry="12"/>
+<path d="M201 79 L210 69 219 79 C262 85 254 157 210 157 C166 157 158 85 201 79 Z"/>
+</g>
+<text x="210" y="19">正面</text><text x="210" y="221">背後</text>
+<text x="43" y="120">左耳</text><text x="377" y="120">右耳</text>
+<g id="dot" transform="translate(338 115)" fill="#ffc2d3"><circle r="17" opacity=".18"/><circle r="7"/></g>
+</svg>
+<div class="row"><span id="position">右耳 → 正面 → 左耳</span><span id="time">0.00 / 8.00 s</span></div>
+<audio controls preload="auto" aria-label="チャイムと風の音"></audio>
+</section>
+<div class="row"><button id="compare">通過の直前から聴く</button><small>48 kHz　·　24 bit PCM</small></div>
+<p id="hint" role="status">3.25秒で正面または背後を通り、6.5秒で左耳に到着します。図は移動の目安です。</p>
+<footer><span>WAV を保存</span><a href="source.wav" download="source.wav">原音</a><a href="front.wav" download="front.wav">正面</a><a href="back.wav" download="back.wav">背後</a></footer>
+<small>KU100 HRIR_CIRC360_NF025 · Johannes M. Arend, TH Köln · <a href="https://sofacoustics.org/data/database/thk/HRIR_CIRC360_NF025.sofa">SOFA</a> → float32 · processed front/back demos under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const controls = [...document.querySelectorAll("nav button")];
+const audio = document.querySelector("audio");
+let mode = 1, pending = null;
+const links = [...document.querySelectorAll("footer a")];
+// A portable copy embeds each WAV once. Reuse the same local URL for downloads.
+function setSource(i, blob) {
+  const url = URL.createObjectURL(blob);
+  links[i].href = controls[i].dataset.file = url;
+}
+async function prepare() {
+  try {
+    await Promise.all(controls.map(async (button, i) => {
+      const path = button.dataset.file;
+      if (path.startsWith("data:")) {
+        const bytes = Uint8Array.from(atob(path.split(",")[1]), c => c.charCodeAt(0));
+        setSource(i, new Blob([bytes], {type:"audio/wav"}));
+      } else if (location.protocol !== "file:") {
+        // Local preview servers may not support HTTP byte ranges.
+        const response = await fetch(path);
+        if (!response.ok) throw Error("WAV");
+        setSource(i, await response.blob());
+      }
+    }));
+    audio.src=controls[mode].dataset.file;
+  } catch {
+    el("hint").textContent="音源を読み込めません。WAV 3点がそろっているか確認してください。";
+  } finally {
+    controls.forEach(b => b.disabled=false);
+    el("compare").disabled=false;
+  }
+}
+function draw() {
+  const t = pending?.time ?? audio.currentTime;
+  const u = Math.min(1, t/6.5);
+  const angle = Math.PI*u*u*(3-2*u);
+  const x = mode ? 210+128*Math.cos(angle) : 210;
+  const y = mode ? 115+(mode===1 ? -78 : 78)*Math.sin(angle) : 115;
+  el("dot").setAttribute("transform", "translate("+x+" "+y+")");
+  el("time").textContent = t.toFixed(2)+" / 8.00 s";
+}
+function play() {
+  audio.play().catch(e => {
+    if (e.name!=="AbortError") el("hint").textContent="再生できない場合は下のリンクから WAV を開いてください。";
+  });
+}
+controls.forEach((button,i) => button.onclick = () => {
+  if(i===mode) return;
+  pending ??= {time:audio.ended ? 0 : audio.currentTime, playing:!audio.paused};
+  audio.pause();
+  mode=i;
+  controls.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)));
+  el("position").textContent=["中央 · モノラル","右耳 → 正面 → 左耳","右耳 → 背後 → 左耳"][i];
+  el("arc").setAttribute("opacity",i ? 1 : 0);
+  el("arc").setAttribute("d","M338 115 A128 78 0 0 "+(i===2?1:0)+" 82 115");
+  audio.src=button.dataset.file;
+  draw();
+});
+audio.onloadedmetadata = () => {
+  if (!pending) return;
+  const {time,playing} = pending;
+  pending=null;
+  audio.currentTime=time;
+  if(playing) play();
+  draw();
+};
+audio.onerror = () => {pending=null; el("hint").textContent="WAV 3点とこの HTML を同じフォルダに置き、対応ブラウザーで開いてください。";};
+el("compare").onclick = () => {
+  if(pending) { pending={time:2.4,playing:true}; return; }
+  audio.currentTime=2.4;
+  play();
+};
+let frame;
+function tick(){draw(); if(!audio.paused) frame=requestAnimationFrame(tick);}
+audio.onplay = () => {cancelAnimationFrame(frame); tick();};
+audio.onseeked=audio.ontimeupdate=audio.onpause=draw;
+controls.forEach(b => b.disabled=true);
+el("compare").disabled=true;
+prepare();
+draw();
+</script>
+</html>

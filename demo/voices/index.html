@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>声の聴き比べ ｜ SASAYAKI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 5%,#ffe9dc,transparent 55%),radial-gradient(ellipse at 5% 55%,#f7e3eb,transparent 55%),#faf7f5;color:#302331;font:15px/1.7 "Yu Gothic UI","Hiragino Sans",sans-serif;min-height:100vh}
+main{max-width:970px;margin:auto;padding:25px 28px 36px}header,.bar,.logo,.options,.tools,.controls,.name,nav{display:flex;align-items:center;gap:12px}header,.bar,.tools{justify-content:space-between;flex-wrap:wrap}header{margin-bottom:24px}.logo{letter-spacing:3px;font:700 18px/1 Arial;letter-spacing:3px}.logo svg{width:37px;color:#ad3857}button,input,a{touch-action:manipulation}button{background:none;border:0;font:inherit;cursor:pointer;color:inherit;border-radius:14px}a{color:#873452;text-underline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ad668a;outline-offset:3px}
+small,.hint,footer{font-size:13px;color:#705f69}.hint{display:flex;align-items:center;gap:8px}.hint svg{width:18px}nav{gap:8px}nav button{flex:1;text-align:left;background:#fff9;border:1px solid #fff;padding:11px 17px;font-weight:600}nav button[aria-pressed=true]{color:white;background:#382837;border-color:#382837}nav button span,.mono{font:12px/1.4 Consolas,monospace;letter-spacing:1px}nav button span{opacity:.75;margin-right:12px}
+article{background:#fffcfa;border:1px solid #fff;border-radius:24px;margin-top:13px;padding:26px 32px 22px;box-shadow:0 16px 46px #6d384511}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 210px;align-items:center;margin-bottom:20px;gap:22px}.eyebrow{font-weight:700;letter-spacing:.08em;color:#9d3151;font-size:13px}h1{text-wrap:balance;font-size:clamp(21px,2.45vw,26px);line-height:1.65;letter-spacing:.02em;margin:6px 0 8px;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}p{margin:0}#note{color:#715b64;font-size:14px}
+.map{position:relative;text-align:center;background:linear-gradient(135deg,#f8eceb,#f9f2ea);border-radius:18px;padding:5px 0 9px;color:#78374d;font-size:12px}.map svg{display:block;margin:auto;max-width:100%;height:112px}.map b{font-weight:600}#dot{fill:#b8395c;stroke:#e99aaf65;stroke-width:10}
+.tools{margin-bottom:12px}.options{gap:15px;font-size:13px}.options label{display:flex;align-items:center;gap:4px;cursor:pointer}input{accent-color:#a93255}#all{border-radius:24px;background:#9d3151;color:white;font-size:14px;padding:9px 19px;font-weight:600}
+.track{display:grid;grid-template-columns:47px 170px 1fr 58px 31px;align-items:center;gap:14px;padding:14px 15px;border:1px solid #ede4e3;border-radius:15px;margin:9px 0;background:white;--tone:#715872}.track:nth-child(2){--tone:#177667}.track:nth-child(3){--tone:#ae345b}.track.on{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 4%,white)}.play{border-radius:50%;display:grid;place-items:center;width:44px;height:44px;background:var(--tone);color:white}.play svg{width:20px}.name{flex-direction:column;align-items:start;gap:0;text-align:left;padding:0;line-height:1.45}.name b{font-size:17px;letter-spacing:.01em}.name small{font-size:12px}.wave{position:relative;min-width:0;display:flex;align-items:center;height:48px}.wave svg{width:100%;height:100%;color:var(--tone)}.wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.wave:focus-within{outline:2px solid var(--tone)}.time{text-align:right;letter-spacing:0;color:var(--tone)}.dl{display:grid;place-items:center;color:#77656d;padding:5px}.dl svg{width:18px}.bar{margin-top:13px}.bar small{line-height:1.65}#reset{padding:3px 8px;color:#92324f;font-size:13px}.detail{margin:16px 0 0;padding-top:15px;border-top:1px solid #eee4e1;font-size:13px;color:#695160}.detail b{color:#a03154;margin-right:9px}footer{padding:20px 5px 0}footer summary{cursor:pointer;color:#72394b}footer p{margin-top:7px}#error{color:#ac2240}button:hover,a:hover{filter:brightness(.87)}
+@media(max-width:760px){main{padding:18px 12px}article{padding:16px}nav button{padding:10px 4px;text-align:center;font-size:14px}nav button span{display:none}.hero{grid-template-columns:minmax(0,1fr) 130px;gap:10px}.map svg{height:86px}.track{grid-template-columns:42px 134px 1fr 43px 25px;gap:8px;padding:12px 8px}.play{width:38px;height:38px}.name b{font-size:15px}.name small{font-size:11px}.options{gap:8px}.hint{font-size:12px}header{margin-bottom:16px}.bar{gap:4px}}
+@media(max-width:560px){.logo{font-size:15px}.hint{width:100%}header{gap:5px}.hero{grid-template-columns:1fr 100px;gap:6px;margin-bottom:13px}.hero>div:first-child{display:contents}h1{font-size:18px;grid-area:2/1/3/2;margin:0}.map{grid-area:1/2/3/3;font-size:11px}.map svg{height:76px}#note{grid-column:1/-1;font-size:13px}.track{grid-template-columns:42px 1fr 46px 26px;row-gap:4px;padding:8px 10px}.wave{grid-area:2/1/3/-1;height:30px}.tools{gap:7px}#all{padding:7px 12px;font-size:13px}.options{font-size:12px}.name b{font-size:16px}.name small{font-size:12px}.detail b{display:block}.track .mono{font-size:12px}}
+.listen{display:flex;gap:7px;flex-wrap:wrap}#pair{border:1px solid #ad3857;color:#91284e;background:#fff6f8;padding:7px 14px;border-radius:24px;font:600 14px/1.5 "Segoe UI",sans-serif}
+@media(max-width:560px){#pair,#all{font-size:12px;padding:8px 10px}.listen{gap:4px}}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
+<div class="hint"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M3 17v-5a9 9 0 0118 0v5M3 13h4v8H5q-2 0-2-2zM21 13h-4v8h2q2 0 2-2z"/></svg>イヤホンを両耳に。小さめの音量からお試しください。</div></header>
+<nav id="tabs" aria-label="場面"></nav>
+<article>
+<section class="hero"><div><div id="kicker" class="eyebrow"></div><h1 id="line"></h1><p id="note"></p></div>
+<div class="map"><svg viewBox="0 0 200 126" role="img" aria-label="上から見た音源位置の模式図">
+<g fill="none" stroke="#d7babb" stroke-dasharray="3 5"><circle cx="100" cy="92" r="52"/><circle cx="100" cy="92" r="73"/><path d="M100 7V92H12M100 92H188"/></g>
+<g fill="#fff" stroke="#ad8890" stroke-width="1.6"><ellipse cx="78" cy="92" rx="4" ry="9"/><ellipse cx="122" cy="92" rx="4" ry="9"/><path d="M79 92Q79 73 95 71L100 65L105 71Q121 73 121 92A21 21 0 1 1 79 92"/></g>
+<g fill="#846874" font-size="12" text-anchor="middle"><text x="21" y="96">L</text><text x="179" y="96">R</text></g><path id="trail" fill="none" stroke="#c68492" stroke-width="2" stroke-dasharray="3 4"/><circle id="dot" r="6" cx="100" cy="27"/></svg><b id="pos"></b></div></section>
+<div class="tools"><div class="listen"><button id="all">▶　3つを順に聴く</button><button id="pair">Standard → Emotion</button></div><div class="options"><label><input type="checkbox" id="level" checked>音量をそろえる</label><label><input type="checkbox" id="loop">リピート</label></div></div>
+<section id="rows" aria-label="音声の比較"></section>
+<div class="bar"><small>原音 ⇄ Standard は同じ再生位置で切り替え。Emotion は冒頭から再生します。</small><button id="reset">↺　最初に戻す</button></div>
+<p class="detail"><b>Emotion の自動演技指示</b><span id="style"></span></p><p id="error" role="alert"></p>
+</article>
+<footer>AI 合成音声　·　Irodori-TTS v5 Small PDD 4step　·　SASAYAKI v0.13.1 Beta
+<details><summary>比較条件・クレジット・利用条件</summary>
+<p>各場面は正面から開始し、キャラクターは Natural、動きは「標準」。位置や動きの手動指定はありません。図は音声処理時の角度と相対距離を毎秒25点で記録したものです。原音は Irodori のモノラル、Standard はその原音を立体化、Emotion は同じ合成声・台詞・シードで自動演技指示を添えて再合成し、同じ設定で立体化しています。演技の差は控えめな場合があります。</p>
+<p>波形は各音源のピークを基準に表示。音量補正は再生時だけで、ダウンロードする WAV は無補正です。AI で創作した声と新規の台詞を使用。実在人物の録音や声の模倣は使っていません。</p>
+<p>制作 © 2026 SASAYAKI contributors ・ <a href="https://huggingface.co/dena-ai/Irodori-TTS-v5-Small-PDD-4step">DeNA AI</a> / <a href="https://huggingface.co/Aratako/Irodori-TTS-v5-Small">Aratako</a> ・ speech.cpp 0.19.0</p>
+<p>音声デモは <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>。Standard・Emotion は <a href="https://audiogroup.web.th-koeln.de/ku100nfhrir.html">TH Köln / Johannes M. Arend, KU100 HRIR_CIRC360_NF025</a>（<a href="https://sofacoustics.org/data/database/thk/HRIR_CIRC360_NF025.sofa">元データ</a>）を変換し、畳み込み・距離・移動処理を適用。再配布時は出典・変更内容・ライセンスを明記し、改変版も同条件で共有してください。</p></details>
+<details><summary>プレーヤーのライセンス</summary><p>MIT License © 2026 SASAYAKI contributors</p><p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p><p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p><p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></details></footer>
+</main>
+<script src="tracks.js"></script>
+<script>
+const $=id=>document.getElementById(id), labels=['Irodori 原音','Standard','Emotion'], sub=['モノラル・演技指定なし','原音 ＋ 立体音響','自動演技 ＋ 立体音響'];
+const svg=d=>'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="'+d+'"/></svg>';
+const play=svg("M6 3L21 12L6 21Z"),pause=svg("M5 4H10V20H5ZM14 4H19V20H14Z");
+let page=0,sel=0,batch=false,timer,players=[],token=0;
+function gain(){players.forEach((a,i)=>a.volume=$('level').checked?Math.min(1,10**((-21-scenes[page].tracks[i].lufs)/20)):.55)}
+function stop(){token++;clearTimeout(timer);players.forEach(a=>a.pause());batch=false}
+function start(i,t=0,seq=false){
+ stop();batch=seq;sel=i;const a=players[i],key=token;
+ $('error').textContent='';a.currentTime=t;
+ a.play().catch(()=>{if(key===token){stop();$('error').textContent='再生できません。ファイルを展開し、ブラウザーで開き直してください。'}})
+}
+function toggle(i){
+ const a=players[sel],prev=sel;
+ if(i===sel&&!a.paused){stop();return}
+ const t=i===sel&&!a.ended?a.currentTime:(prev<2&&i<2&&!a.ended?a.currentTime:0);start(i,t)
+}
+function select(j){
+ stop();page=j;sel=0;const s=scenes[j];$('error').textContent='';
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',j===i));
+ $('line').textContent='「'+s.line+'」';$('kicker').textContent=s.title+'　/　'+s.move;
+ $('note').textContent=s.note;$('style').textContent=s.style;
+ $('rows').innerHTML='';
+ players=s.tracks.map((t,i)=>{
+ let a=new Audio(t.url||t.file);a.preload='auto';
+ a.onended=()=>{if(players[sel]!==a)return;let key=token;
+ if(batch&&i===2&&!$('loop').checked){batch=false;return}
+ if(batch||$('loop').checked)timer=setTimeout(()=>{if(key===token)start(batch?(i===2?(batch==='pair'?1:0):i+1):i,0,batch)},450)};
+ let bars=t.peaks.map((h,n)=>'<rect x="'+n*4+'" y="'+(50-h*.46)+'" width="2.5" height="'+Math.max(3,h*.92)+'" rx="1"/>').join('');
+ let row=document.createElement('div');row.className='track';
+ row.innerHTML='<button class="play"></button><button class="name"><b>'+labels[i]+'</b><small>'+sub[i]+'</small></button>'+
+ '<div class="wave"><svg viewBox="0 0 448 100" preserveAspectRatio="none"><defs><clipPath id="cut'+i+'"><rect height="100" width="0" id="fill'+i+'"/></clipPath></defs><g fill="currentColor" opacity=".35">'+bars+'</g><g fill="currentColor" clip-path="url(#cut'+i+')">'+bars+'</g></svg><input aria-label="'+labels[i]+' の再生位置" type="range" min="0" max="'+t.seconds+'" step=".01" value="0"></div><div class="time mono"></div><a class="dl" download="'+t.file+'" title="WAV を保存" aria-label="'+labels[i]+' を保存">'+svg('M11 3H13V13L17 9L18.5 10.5L12 17L5.5 10.5L7 9L11 13ZM4 18H20V20H4Z')+'</a>';
+ row.querySelector('a').href=t.url||t.file;
+ row.querySelectorAll('button').forEach(b=>b.onclick=()=>toggle(i));
+ row.querySelector('input').oninput=e=>{const run=!players[sel].paused;stop();sel=i;a.currentTime=+e.target.value;if(run)start(i,a.currentTime)};
+ $('rows').append(row);return a;
+ });gain();draw()
+}
+function draw(){
+ let a=players[sel],s=scenes[page],t=a.currentTime;
+ $('pair').textContent=batch==='pair'?'■　比較を停止':'Standard → Emotion';
+ $('all').textContent=batch===true?'■　連続再生を停止':'▶　3つを順に聴く';
+ players.forEach((audio,i)=>{
+ let r=$('rows').children[i],b=r.firstChild,l=audio.paused?'再生':'一時停止';
+ r.classList.toggle('on',i===sel);
+ if(b.title!==l){b.innerHTML=audio.paused?play:pause;b.title=l;b.setAttribute('aria-label',labels[i]+' '+l)}
+ let v=i===sel?t:0,len=s.tracks[i].seconds;
+ $('fill'+i).setAttribute('width',448*v/len);r.querySelector('input').value=v;
+ r.querySelector('.time').textContent=(v>0&&!audio.ended?v:len).toFixed(2)+'s'
+ });
+ const path=s.tracks[sel].path||[[0,0]];
+ const frame=Math.min(t*25,path.length-1),i=Math.floor(frame);
+ const [angle,depth]=path[i].map((v,k)=>v+((path[i+1]||path[i])[k]-v)*(frame-i));
+ const project=([a,d])=>{
+  const r=65-(d>0?26:65)*d,theta=a*Math.PI/180;
+  return [100+r*Math.sin(theta),92-r*Math.cos(theta)]
+ };
+ const [x,y]=project([angle,depth]);
+ if($('trail').dataset.clip!==s.tracks[sel].file){
+  $('trail').dataset.clip=s.tracks[sel].file;
+  $('trail').setAttribute('d',sel?'M'+path.map(p=>project(p).join(',')).join(' L'):'')
+ }
+ $('dot').setAttribute('cx',x);$('dot').setAttribute('cy',y);
+ const side=angle<0?'左':'右',deg=Math.round(Math.abs(angle));
+ $('pos').textContent=!sel?'中央・モノラル':!deg?'正面':deg>=89?side+'耳元':
+   side+deg+'°'+(depth<-.02?'・奥':depth>.02?'・手前':'')
+}
+scenes.forEach((s,j)=>{let b=document.createElement('button');b.innerHTML='<span>0'+(j+1)+'</span>'+s.title;b.onclick=()=>select(j);$('tabs').append(b)});
+$('pair').onclick=()=>batch==='pair'?stop():start(1,0,'pair');
+$('all').onclick=()=>batch===true?stop():start(0,0,true);$('level').onchange=gain;
+$('reset').onclick=()=>{stop();players.forEach(a=>a.currentTime=0);draw()};
+select(0);let last='';
+setInterval(()=>{let a=players[sel],state=[page,sel,a.currentTime,a.paused,batch].join('-');if(!document.hidden&&state!==last){draw();last=state}},50)
+</script></html>
