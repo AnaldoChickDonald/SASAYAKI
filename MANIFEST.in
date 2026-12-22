@@ -1,0 +1,2 @@
+include PYPI.md LICENSE NOTICES.md
+prune tests

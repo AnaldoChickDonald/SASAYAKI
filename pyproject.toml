@@ -6,11 +6,24 @@ build-backend = "setuptools.build_meta"
 name = "sasayaki-audio"
 version = "0.13.1b1"
 description = "Offline binaural speech rendering and WAV conversion"
-readme = "README.md"
+readme = "PYPI.md"
+keywords = ["binaural", "spatial-audio", "tts", "asmr", "irodori"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
+]
 license = "MIT AND CC-BY-SA-3.0"
 license-files = ["LICENSE", "NOTICES.md"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "soundfile>=0.12", "soxr>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/AnaldoChickDonald/SASAYAKI"
+Documentation = "https://github.com/AnaldoChickDonald/SASAYAKI#readme"
+Demo = "https://analdochickdonald.github.io/SASAYAKI/"
+Issues = "https://github.com/AnaldoChickDonald/SASAYAKI/issues"
+Source = "https://github.com/AnaldoChickDonald/SASAYAKI"
 
 [project.scripts]
 sasayaki-script = "sasayaki.script:main"

@@ -29,7 +29,7 @@ Muse など、対象 PC のコマンドと会話アプリの設定を操作で�
 
 ## Windows 用の実行ファイルがあるとき
 
-- Python に慣れていない方には [Windows 版の手順](WINDOWS.md) を優先します。Windows x64 用 ZIP を展開し、SASAYAKI.exe を使います。ソース ZIP には EXE が含まれません。
+- 会話アプリへの導入では既存の互換 API と Python 中継を優先します。Python を使わずに導入したい場合は [Windows 簡単導入版](WINDOWS.md) を選べます。Windows x64 用 ZIP を展開し、SASAYAKI.exe を使います。ソース ZIP には EXE が含まれません。
 - 起動中の GUI と別の中継を重複して起動しないでください。モードと動きを次回も維持するときは画面で「設定を適用」を押します。GUI の保存先は `%LOCALAPPDATA%\SASAYAKI\desktop.json` です。
 - 自動診断はモデル一覧と音響処理の確認です。合成サーバーが実際に WAV を返すかは別途確認します。元の接続先が確実にわかってから変更します。JSON 連携を使った場合は GUI で復元し、手動の場合は元の URL を会話アプリに戻してから中継を停止します。
 
@@ -39,22 +39,24 @@ Muse など、対象 PC のコマンドと会話アプリの設定を操作で�
 - 中継の既定ポートは 18086 です。`GET /health` で `service` が `sasayaki` か確認します。稼働中なら下の「切り替え」に進みます。別サービスが使うポートでは、そのサービスを停止せず空きポートを選びます。
 - 同一 PC の HTTP サーバーが `POST /v1/audio/speech` で完全な WAV を返し、会話アプリがステレオ WAV を再生できることを確認します。Emotion には日本語の `instructions` に対応した合成先が必要です。接続先が複数あり判別できないときや非対応のときは、その点を伝えます。
 
+割り込み通話では、再生中の録音、ステレオの維持、発話時の停止、古い音声の破棄を確認します。連続 PCM 専用アプリは URL の置き換えだけで接続しません。必要なら [Python の割り込み例](examples/barge_in.py)を参照します。音声デバイスや割り込み設定は無断で変更しません。
+
 ## 初回導入
 
-1. [README](README.md) とこのファイルを含むソースを使用します。以下はリポジトリ直下で Python 3.10 以上を使う例です。既存の専用仮想環境があれば再利用します。
+1. Python 3.10 以上で中継用の仮想環境を使います。会話アプリ本体の環境に依存パッケージを追加する必要はありません。既存の専用環境があれば再利用します。ソースの取得は不要です。
 
    Windows PowerShell
 
    ```powershell
    python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install .
+   .\.venv\Scripts\python.exe -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
    ```
 
    macOS / Linux
 
    ```sh
    python3 -m venv .venv
-   .venv/bin/python -m pip install .
+   .venv/bin/python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
    ```
 
 2. 以下のコマンドは仮想環境を有効にした場合の例です。未有効の場合、Windows は `.\.venv\Scripts\sasayaki-serve.exe` と `.\.venv\Scripts\sasayaki-mode.exe`、macOS / Linux は `.venv/bin/` 内の同名コマンドを使います。8080 を実際の合成先ポートに置き換え、指定されたモードの行だけを起動します。中継は継続して動かし、確認は別の端末から行います。

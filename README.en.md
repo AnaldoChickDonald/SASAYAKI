@@ -1,5 +1,13 @@
 # SASAYAKI　v0.13.1 Beta
 
+A Python library and local HTTP relay for binaural speech. Use a Python 3.10+ virtual environment.
+
+```sh
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+```
+
+Wrap an existing TTS function with `sasayaki.binaural_tts` once per conversation, or start `sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086` with your local server's port. Point only the speech endpoint to `http://127.0.0.1:18086/v1/audio/speech`. Use [Windows setup](WINDOWS.en.md) for a portable app without a Python installation.
+
 [Listen to five short scenes](index.html) with matched takes in mono, line-by-line conversation and full-script staging. A confidence, ear care, bedtime, reassurance and a farewell use no side assignments, acting tags or LLM. Recognition depends on Japanese phrasing and context. Use the same session for consecutive replies.
 
 [日本語](README.md) · [Compare three workflows](index.html) · [Voice acting demo](demo/voices/index.html) · [Windows](WINDOWS.en.md) · [MIT License](LICENSE)

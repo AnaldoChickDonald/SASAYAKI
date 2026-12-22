@@ -4,9 +4,63 @@
 
 **「囁いて」で、声が耳元へ。**
 
-SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変えるバイノーラル音響ツールです。Irodori などで合成した声や、収録済みの WAV を使えます。
+SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変える Python ライブラリです。Irodori などの音声合成と連携できるローカル HTTP API も付属します。実測 KU100 による音響処理は CPU で動きます。
 
-**[🎧 ブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[Windows版と試聴用ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases)　·　[3ステップで接続](WINDOWS.md)　·　[English](README.en.md)
+**[🎧 ブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[会話アプリへの導入を AI に頼む](#ai-に導入をお願いする)　·　[English](README.en.md)
+
+## Python ライブラリと API で始める
+
+GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
+
+```sh
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+```
+
+### Python から使う
+
+```python
+from sasayaki import convert_wav
+
+convert_wav("voice.wav", "binaural.wav", position="front", to="left-ear")
+```
+
+手元のモノラル WAV を、正面から左耳に寄る 48 kHz のステレオ WAV に変換します。出力は新しいファイル名を指定してください。会話中に台詞から位置を決める場合は、既存の音声合成関数を会話ごとに一度だけ包みます。
+
+```python
+from sasayaki import binaural_tts
+
+# synthesize(text) は WAV バイト列または (PCM 配列, サンプルレート) を返す既存の関数
+speak = binaural_tts(synthesize)
+audio = speak("みんなには内緒だよ。")
+next_audio = speak("うん。", request="囁いて")
+```
+
+### 会話アプリと HTTP API でつなぐ
+
+同じ PC で Irodori などの音声合成サーバーを先に起動します。下の 8080 は実際のポートに置き換えてください。
+
+```sh
+sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086 --mode Standard
+```
+
+会話アプリの**音声合成先だけ**を `http://127.0.0.1:18086/v1/audio/speech` に変更します。合成側は `POST /v1/audio/speech` で WAV を返し、再生側はステレオ WAV に対応している必要があります。音声合成モデルは別途用意します。
+
+接続先だけを変えた場合は返答文から動きを選びます。聞き手の「囁いて」も反映するには、アプリが `sasayaki_request` または `sasayaki_listener` を渡す必要があります。複数の会話を分けるときは `X-Sasayaki-Session` に会話ごとの ID を設定します。
+
+### 再生途中で話しかけられる通話アプリ
+
+割り込みの検出と停止は通話アプリが担当します。マイクを別途購入する必要はありません。再生中も録音でき、録音を始めても左右別の音が再生できるかを確認してください。[Windows の従来型 Bluetooth 音声](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-classic-audio)では、イヤホンのマイクを開くと通話用のモノラルに切り替わる場合があります。その場合は、出力をイヤホン、入力を PC 内蔵マイクなどに分けるとステレオを保ちやすくなります。スピーカー利用時は再生音の誤検出にも注意してください。
+
+- **HTTP 中継**　既に割り込み対応なら、発話検出時に再生を止め、待ち行列を空にして、古い返答 ID の音声を破棄します。短い文ごとの完全な WAV が対象です。連続 PCM や `stream: true` には対応していません。合成時に位置が確定するため、再生を止めても話し終えた位置まで進む場合があります。接続を切るだけでは合成の中止も保証されません。
+- **Python 組み込み**　[割り込み対応例](examples/barge_in.py)では再生完了まで位置を確定しません。途中で止めたときは直前に再生し終えた文の位置を維持します。停止した瞬間の位置の補間は行いません。
+
+会話ごとに `InterruptibleCall(stop_and_flush)` を1つ作り、発話開始時に `epoch = call.speech_started()` を実行します。その ID を返答生成前から保持し、短い文の順に `await call.say(epoch, text, synthesize, play)` を呼びます。古い処理が False を返したら残りの文を破棄します。音声スレッドからの通知はイベントループに渡します。
+
+`synthesize` はモノラル PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を開始し、実際の再生完了で True、停止時は False を返します。`stop_and_flush` は再生デバイスと待機音声を止める同期関数です。必要に応じてアプリ側で古い合成処理もキャンセルしてください。
+
+### Windows で簡単に始める
+
+Python の準備を省きたい方は [Windows x64 版](https://github.com/AnaldoChickDonald/SASAYAKI/releases) を展開し、SASAYAKI.exe を起動してください。[図解付き3ステップ](WINDOWS.md)で同じ中継を設定できます。
 
 **まずは、両耳にイヤホンを着けて小さな音量で。** 29秒のデモでは、左右の位置も囁きも指示していません。「みんなには内緒だよ」で左耳に寄り、耳かきの「反対側も」で右耳へ移ります。5つの場面で、同じ台詞の原音と聴き比べられます。
 
@@ -77,7 +131,9 @@ sasayaki-script demo/story/lines.json new-voice.wav --tts-port 8080
 
 Muse・Codex・Claude Code など、PC の設定を操作できる AI にコピーできます。
 
-> このフォルダーの AGENTS.md と WINDOWS.md を確認し、SASAYAKI Standard を耳元の強さ「自動」で私の会話アプリに導入してください。先に音声合成先の互換性を確認し、元の設定を復元できるよう控えてください。変更は音声合成先だけに限定し、人格・記憶・声のモデルはそのままでお願いします。中継の状態と「みんなには内緒だよ。」で動作を確認し、元に戻す方法も教えてください。会話履歴や音声を外部に送らないでください。
+[Muse などに渡す手順](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/AGENTS.md)
+
+> https://github.com/AnaldoChickDonald/SASAYAKI の AGENTS.md を読んで、SASAYAKI Standard を会話アプリの音声合成に組み込んで。耳元の強さは自動で。先に互換性を調べ、元の接続先を控えて、合成先だけを変更してね。人格・記憶・声のモデルはそのままで。「みんなには内緒だよ」のテスト音声でステレオ出力まで確認し、戻し方も教えて。
 
 切り替え用
 
