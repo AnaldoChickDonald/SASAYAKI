@@ -104,6 +104,51 @@ def describe(phrase):
     return notes
 
 
+def stage_motion(track, a, b, last, origin, target, phrase, prior, action, notes):
+    """Time an invitation, a two-part approach or a spoken departure.
+
+    Write only this line and its leading gap. Without usable sound anchors
+    (including sync=False), fall back to clip times on the same timeline.
+    """
+    if a < last or b-a < 16 or origin[0]*target[0] < 0:
+        return
+    onset, tail = (phrase.onset, phrase.tail) if phrase else (a, b)
+    if tail-onset < 16:
+        onset, tail = a, b
+    start, stop = onset, onset + round(.70*(tail-onset))
+    middle = None
+    if action == "farewell":
+        start, stop = max(onset, tail-min(105, round(.52*(tail-onset)))), tail
+    elif action == "nestle":
+        # Allow the question to finish. Put the last third of the movement
+        # in the pause after an acknowledgement, when one is audible.
+        if 0 <= a-last <= 250:
+            start = max(last, (prior.tail if prior else last)+12, onset-85)
+            start = min(start, onset)
+        if phrase and phrase.pause and onset+30 < phrase.pause[1] < tail-12:
+            stop = phrase.pause[1]
+        stop = max(stop, onset+10)
+        if stop-start >= 55:
+            middle = max(start+22, min(onset+12, stop-24))
+    if not (last <= start < stop < b+1):
+        return
+    if start < a and not np.allclose(track[start:a], origin, atol=1e-6):
+        return
+    def sweep(lo, hi, src, dst):
+        u = np.linspace(0., 1., hi-lo, endpoint=False)[:, None]
+        track[lo:hi] = src + u*u*(3-2*u)*(dst-src)
+    track[a:start] = origin
+    if middle is not None:
+        mid = origin + .69*(target-origin)
+        sweep(start, middle, origin, mid)
+        sweep(middle, stop, mid, target)
+    else:
+        sweep(start, stop, origin, target)
+    track[stop:b] = target
+    if phrase:
+        notes.update(sync=action, motionWindowSec=[start/HZ, stop/HZ])
+
+
 def align(track, a, b, last, origin, target, phrase, prior, kind, ramp, notes):
     """Replace one same-side sweep, before the shared smoothing filter.
 

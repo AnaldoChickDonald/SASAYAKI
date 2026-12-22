@@ -34,6 +34,8 @@ _SCENE_NAMES = dict(ear="耳かき", private="打ち明け話", massage="マッ�
                     sleep="寝かしつけ", comfort="慰め", chat="日常会話", explicit="元の演出")
 _ACTION_NAMES = {"pass": "既存の演出を使う", "prepare": "少し身を寄せる", "approach": "近づく",
                  "work": "場面に合わせた位置へ", "stay": "少し緩める", "check": "加減を確認",
+                 "ask": "問いかけながら少し寄る", "nestle": "そっと寄り添う",
+                 "snug": "もう少し寄る", "resting": "そばで落ち着く",
                  "maintain": "留まる", "fetch": "道具を取りに離れる", "away": "離れて待つ",
                  "resume": "戻る", "leave": "正面に戻る"}
 

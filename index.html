@@ -120,7 +120,7 @@ header h1 .ja em{display:block}header h1 .ja{letter-spacing:0}header h1 .ja em{m
 <p class="en intro">SASAYAKI stages Japanese speech from the words themselves. Turn a reply or script into binaural audio without placing each line by hand.</p>
 <div class="tour"><strong class="ja">イヤホンで聴く、29秒のデモ</strong><strong class="en">29-second tour</strong>
 <div class="ja">内緒話 → 左右の耳かき → 添い寝</div><div class="en">A secret → ear care on both sides → bedtime</div>
-<audio id="tour" controls preload="none" src="demo/tour.wav" aria-label="29秒の試聴 / Audio tour"></audio>
+<audio id="tour" controls preload="none" src="demo/tour.wav?v=2" aria-label="29秒の試聴 / Audio tour"></audio>
 </div>
 <div class="specs"><span>KU100</span><span class="ja">音響処理はPCのCPUだけ</span><span class="en">CPU audio processing</span><span class="ja">LLM不要</span><span class="en">No LLM required</span></div>
 <a href="#ears" class="fine"><span class="ja">ゼロ距離の聴き比べへ</span><span class="en">Compare ear intensity</span> ↓</a>
@@ -154,8 +154,8 @@ header h1 .ja em{display:block}header h1 .ja{letter-spacing:0}header h1 .ja em{m
 <div id="sceneHint" aria-live="polite"></div>
 <button id="highlight"><span class="ja">↻　聴きどころから再生</span><span class="en">↻　Play highlight</span></button>
 </div></header>
-<div class="annotation"><p class="ja">5場面の台詞から、自動で声の位置と耳元の強さを選びます。「詳細設定」で強さだけを固定できます。添い寝・癒やし・お別れは耳元まで寄りません。「左耳で3種類を試す」は試聴専用です。図は上から見た演出位置の目安です。</p>
-<p class="en">The same takes are staged line by line or with script context. Use Advanced to lock intensity. Bedtime, comfort and goodbye stay outside ear range. The fixed left ear is for comparison only. The map shows the render path from above.</p></div>
+<div class="annotation"><p class="ja">5場面の台詞から、自動で声の位置と耳元の強さを選びます。「詳細設定」で強さだけを固定できます。添い寝・癒やし・お別れは耳元まで寄りません。「左耳で3種類を試す」は試聴専用です。図は上から見た演出位置の目安です。添い寝とお別れの新しい動きは GitHub の main で試せます。配布済みの v0.13.1 Beta には含まれません。</p>
+<p class="en">The same takes are staged line by line or with script context. Use Advanced to lock intensity. Bedtime, comfort and goodbye stay outside ear range. The fixed left ear is for comparison only. The map shows the render path from above. The updated bedtime and farewell cues are available on GitHub main and will differ from the v0.13.1 Beta downloads.</p></div>
 <section class="lesson"><div class="copy">
 <div class="tag">DIRECTION　 /　 01 — 03</div>
 <h2 class="ja">一言だけ、行き先を伝えたら？</h2><h2 class="en">What if you choose the side?</h2>
@@ -221,7 +221,7 @@ header h1 .ja em{display:block}header h1 .ja{letter-spacing:0}header h1 .ja em{m
 <p class="note">Ryzen 7 7800X3D　·　Radeon RX 9070 XT　·　Irodori PDD4　·　48 kHz　·　<span class="ja">起動後の7回の中央値。環境により変わります。</span><span class="en">Median of 7 warm runs. Results vary.</span></p></section>
 <footer><span>Windows x64　·　Python 3.10+</span><div class="row"><a class="ja" href="README.md">README</a><a class="en" href="README.en.md">README</a><a class="ja" href="WINDOWS.md">Windows</a><a class="en" href="WINDOWS.en.md">Windows</a><a href="ENGINES.md">Engines</a><a href="demo/voices/README.md">Audio · CC BY-SA 3.0</a><a href="NOTICES.md">Licenses</a></div></footer>
 </main>
-<script src="demo/scenes/scene-data.js"></script>
+<script src="demo/scenes/scene-data.js?v=2"></script>
 <script>
 const levels=[[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[57,57],[68,68],[57,57],[43,43],[35,35],[9,9],[14,14],[98,98],[36,36],[0,0],[3,3],[23,23],[6,6],[4,4],[2,2],[6,6],[16,16],[27,27],[37,37],[36,36],[7,7],[16,16],[9,9],[9,9],[11,11],[24,24],[27,27],[69,69],[89,89],[98,98],[94,94],[98,98],[2,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[2,2],[3,3],[63,63],[98,98],[95,95],[34,34],[2,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[15,15],[13,13],[4,4],[0,0],[5,5],[9,9],[7,7],[35,35],[60,60],[95,95],[93,93],[79,79],[23,23],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[50,50],[29,29],[0,0],[32,32],[100,100],[62,62],[0,0],[1,1],[9,9],[25,25],[35,35],[65,65],[92,92],[86,86],[60,60],[30,30],[9,9],[6,6],[14,14],[33,33],[55,55],[30,30],[1,1],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,1],[2,2],[20,20],[99,99],[97,97],[44,44],[8,8],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[12,12],[34,34],[18,18],[4,4],[4,4],[4,4],[5,5],[5,5],[5,5],[4,4],[7,7],[61,61],[99,99],[94,94],[19,19],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[74,67],[85,76],[80,52],[50,31],[41,23],[10,3],[18,2],[88,12],[51,4],[0,0],[3,0],[25,1],[6,0],[3,0],[2,0],[9,0],[15,0],[26,0],[36,0],[34,0],[8,0],[17,0],[10,0],[10,0],[12,0],[27,0],[30,1],[72,1],[80,1],[86,1],[86,1],[85,1],[2,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[2,0],[4,0],[66,1],[97,1],[87,1],[32,0],[2,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[16,0],[17,0],[5,0],[0,0],[7,0],[11,0],[8,0],[37,1],[61,1],[94,1],[96,1],[85,1],[26,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[44,0],[29,0],[0,0],[30,0],[93,1],[68,1],[0,0],[1,0],[12,0],[33,1],[45,1],[70,1],[96,1],[94,1],[65,1],[38,1],[11,0],[8,0],[18,0],[33,0],[50,0],[34,0],[2,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,0],[3,0],[24,0],[98,2],[96,2],[47,2],[10,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[18,9],[47,30],[27,20],[3,3],[2,2],[3,3],[8,8],[6,6],[7,7],[6,6],[9,10],[91,93],[100,100],[100,100],[25,27],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[69,77],[78,87],[57,79],[36,55],[27,45],[4,11],[2,18],[17,89],[6,52],[0,0],[0,4],[2,31],[1,7],[0,3],[0,1],[0,8],[0,15],[0,26],[0,37],[0,35],[0,8],[0,16],[0,9],[0,10],[0,12],[0,26],[1,30],[1,72],[1,80],[1,88],[1,87],[1,86],[0,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,2],[0,4],[1,68],[1,100],[1,89],[0,32],[0,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,17],[0,17],[0,5],[0,0],[0,7],[0,11],[0,8],[1,38],[1,64],[1,97],[1,99],[1,88],[0,27],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,44],[0,30],[0,0],[0,32],[1,98],[1,71],[0,0],[0,1],[0,12],[1,33],[1,45],[1,71],[1,99],[1,97],[1,67],[1,38],[0,11],[0,8],[0,18],[0,32],[0,51],[0,36],[0,2],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,1],[0,3],[0,25],[2,100],[2,98],[1,45],[0,9],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,14],[1,40],[1,21],[0,4],[0,3],[0,3],[0,7],[0,6],[0,7],[0,6],[0,9],[1,60],[2,92],[2,96],[1,22],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]],[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[68,24],[83,27],[79,16],[54,14],[54,11],[13,2],[21,2],[100,15],[54,6],[0,0],[4,0],[31,6],[7,2],[4,0],[2,0],[10,2],[21,3],[34,4],[46,5],[45,4],[9,2],[20,4],[11,3],[13,3],[14,3],[31,8],[35,9],[89,17],[99,19],[100,16],[100,17],[100,16],[3,0],[1,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[2,0],[5,1],[86,9],[100,16],[100,13],[43,4],[2,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[17,0],[18,0],[5,0],[0,0],[10,0],[15,0],[10,0],[39,1],[65,1],[97,1],[98,2],[89,1],[28,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[48,0],[31,0],[0,0],[33,0],[96,2],[72,1],[0,0],[1,0],[12,0],[34,1],[46,1],[74,1],[98,1],[97,1],[69,1],[39,1],[12,0],[9,0],[18,0],[35,1],[55,1],[36,1],[2,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[1,0],[3,0],[25,0],[99,2],[99,2],[51,1],[11,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[18,9],[47,30],[27,20],[3,3],[2,2],[4,3],[8,8],[6,6],[7,7],[6,6],[9,10],[91,93],[100,100],[100,100],[25,27],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]];
 const $=id=>document.getElementById(id);
@@ -324,16 +324,17 @@ clips.forEach(c=>c.addEventListener('play',()=>ears.forEach(a=>a.pause())));
 update();
 // Compare synchronized renders of the same takes. Only one player owns playback.
 const tabs=[...document.querySelectorAll('[data-scene]')], modes=[...document.querySelectorAll('[data-mode]')];
-const sceneGains = {"bye-chat": 0.260315, "bye-dry": 0.307964, "bye-script": 0.411623, "care-chat": 0.366438, "care-dry": 0.298195, "care-script": 0.61235, "rest-chat": 0.268534, "rest-dry": 0.319521, "rest-script": 0.529663, "secret-chat": 0.297167, "secret-dry": 0.294781, "secret-script": 0.578096, "sleep-chat": 0.319521, "sleep-dry": 0.290068, "sleep-script": 0.496021};
+const sceneGains = {"bye-chat": 0.259717, "bye-dry": 0.307964, "bye-script": 0.416869, "care-chat": 0.366438, "care-dry": 0.298195, "care-script": 0.61235, "rest-chat": 0.268534, "rest-dry": 0.319521, "rest-script": 0.529663, "secret-chat": 0.297167, "secret-dry": 0.294781, "secret-script": 0.578096, "sleep-chat": 0.326212, "sleep-dry": 0.290068, "sleep-script": 0.498884};
 const notes={
  secret:[['「みんなには内緒だよ」で左耳へ。次の台詞で正面に戻ります。','The voice moves to the left ear for the secret, then returns to the front.'],['「まだ起きてる？」に続いて左耳に寄り、「会えてうれしかった」まで留まります。','A gentle lead-in before the invitation. The secret stays by the left ear.']],
  care:[['「反対側も」の前後に注目。耳かきが続いているので左耳から右耳へ。','“The other side” makes sense in context. Listen for a move from left to right.'],['「痛くない？」で左耳へ。次の「反対側も」で正面を通って右耳へ移ります。','The voice reaches the left ear for the check-in, then moves across to the right.']],
- sleep:[['「寄ってもいい？」で正面から左手前へ。その場でおやすみを。','The voice draws close on the left and stays through bedtime.'],['「あったかいね」のあとも左手前に。耳元より少し距離を残します。','A little space is left on the left, even after “It’s warm.”']],
+ sleep:[['「寄ってもいい？」で少しだけ。「うん、あったかいね」で、さらにそばへ。','A small lean on the question, then closer on “It’s warm.”'],['問いかけが終わってから、左手前にすっと寄り添います。「あったかいね」のあとはそのまま。','Listen for the move in the gap after the question. The voice settles beside you on the left.']],
  rest:[['「よしよし」で少しだけ身を寄せ、また戻ります。台本版とは違う、小さな動きです。','A small lean and return on “There, there.” Compare the script.'],['「よしよし」から最後の「休んでね」まで、二段階でそっと近づきます。','Two gentle steps closer, from reassurance to “Get some rest.”']],
- bye:[['「ぎゅっと」で近くへ。「そろそろ行くね」で正面の元の距離へ。','A hug draws close. The farewell releases it.'],['「また明日」を待たずに、「そろそろ行くね」で少しずつ離れます。','The voice eases away as the farewell begins, before the final goodbye.']]
+ bye:[['「ぎゅっと」で近くへ。「そろそろ行くね」の後半で元の距離へ。','A hug draws close. The voice pulls away towards the end of the farewell.'],['「そろそろ行くね」の語尾に合わせて離れ、正面から「また明日」。','Listen for a gentle retreat at the end of the farewell, before “See you tomorrow.”']]
 };
 const highlights={secret:2.55,care:3.45,sleep:2.5,rest:3.3,bye:5.55};
-let chapter="secret",mix="script",voice=null,epoch=0,raf=0;
+const requestedScene=new URLSearchParams(location.search).get('scene');
+let chapter=tabs.some(t=>t.dataset.scene===requestedScene)?requestedScene:"secret",mix="script",voice=null,epoch=0,raf=0;
 const bank=new Map();
 const levelButtons=[...document.querySelectorAll('[data-level]')];
 const earNames={natural:['自然','Natural'],standard:['ゼロ距離（F）','Zero (F)'],intimate:['密着','Intimate']};
@@ -426,7 +427,7 @@ function changeScene(key,mode,begin=false){
  }
  ++epoch;if(voice)voice.pause();
  if(!bank.has(file)){
-  const a=new Audio('demo/scenes/'+file+'.wav');
+  const a=new Audio('demo/scenes/'+file+'.wav?v=2');
   a.volume=sceneGains[key+'-'+(probe?'dry':mode)];
   a.onended=a.onpause=a.onseeked=()=>{if(voice===a)drawScene()};
   bank.set(file,a);

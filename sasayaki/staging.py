@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import re
 
 from .direction import interpret
-from .situations import recognize
+from .situations import CLOSE_POSES, proximity_phase, recognize, decline
 
 # A model may only suggest these roles. It never chooses coordinates, sides,
 # filenames, speech, timing or an executable operation.
@@ -31,6 +31,7 @@ _NEUTRAL = re.compile(r"天気|雨が|晴れ|ランチ|何時|の予定|駅ま�
 class Step:
     scene: str = "chat"
     action: str = "pass"
+    farewell: bool = False
 
 
 def _classify(line, cue):
@@ -147,19 +148,31 @@ def _sequence(lines, cues, times, roles, local):
     until = 0.
     last = 0.
     stage = 0
+    proximity = ""
     for i, (label, cue, (a, b)) in enumerate(zip(roles, cues, times, strict=True)):
         if scene and (a > until or a-last > (10. if away else 3.5)):
             scene = None
         if not scene:
             away, stage = False, 0
+        gap = a-last
         last = b
-        if scene == "sleep" and label in ("", "check", "stay", "lead"):
-            # Lean in with the invitation, then settle instead of retreating on a timer.
-            event = recognize(lines[i]["text"])
-            if event in ("closer", "settle"):
-                label = "sleep"
+        text = lines[i]["text"]
+        eligible = (proximity and scene in ("sleep", "comfort") and 0 <= gap <= 2.5
+                    and label in ("", "check", "stay", "lead", "sleep", "comfort", "position"))
+        phase = proximity_phase(text, proximity) if eligible else ""
+        if label == "position" and phase != "ask":
+            phase = ""
+        if eligible and decline(text) and label != "position":
+            label = "out"
         step = Step()
-        if label in ("authored", "barrier", "position", "side"):
+        if phase:
+            stage += 1
+            action = "maintain" if phase == proximity else phase
+            step = Step(scene, action)
+            until = b+7.
+        elif eligible and proximity == "ask" and label in ("lead", "check", "stay"):
+            step = Step(scene, "maintain")
+        elif label in ("authored", "barrier", "position", "side"):
             step = Step("explicit", "pass")
             scene = None
             if label == "side" and cue.signal[1] == "ear":
@@ -169,7 +182,7 @@ def _sequence(lines, cues, times, roles, local):
             scene = None
         elif label in ("out", "chat"):
             if scene or label == "out":
-                step = Step(scene or "chat", "leave")
+                step = Step(scene or "chat", "leave", recognize(text) == "farewell")
             scene = None
         elif label == "fetch":
             prop = next((name for name, pattern in _HINTS if pattern.search(lines[i]["text"])), None)
@@ -218,6 +231,15 @@ def _sequence(lines, cues, times, roles, local):
                     break
                 if roles[j] not in ("", "lead", "check"):
                     break
+        # Only adjacent cues can complete a pending question.
+        if phase:
+            proximity = phase
+        elif step.scene == "sleep" and step.action == "approach":
+            proximity = "bed"
+        elif step.scene == "comfort" and recognize(text) == "hug":
+            proximity = "hug"
+        else:
+            proximity = ""
         steps.append(step)
     return steps
 
@@ -245,7 +267,7 @@ _POSES = {
     "private": ((19., .26), (42., .48), (72., .75)),
     "massage": ((12., .14), (26., .28), (44., .43)),
     "nursing": ((10., .12), (19., .25), (29., .44)),
-    "sleep":   ((12., .16), (22., .29), (40., .48)),
+    "sleep":   ((12., .16), CLOSE_POSES["bed"], (40., .48)),
     "comfort": ((13., .16), (24., .32), (38., .50)),
 }
 
@@ -258,6 +280,8 @@ def refine(step, action, pose, expires, previous, director, end, weight):
     if phase in ("leave", "fetch", "away"):
         director.until = director.last_ear = director.anchor = -100.
         return ("release" if phase == "leave" else "fetch"), (0., 0.), None
+    if phase in CLOSE_POSES:
+        return phase, CLOSE_POSES[phase], None
     if phase == "stay":
         if previous[0] < 12:
             return action, pose, expires

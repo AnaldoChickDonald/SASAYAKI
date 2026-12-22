@@ -90,7 +90,7 @@ def feelings(lines, cues, steps, times):
                 state = Feeling(mood, 1., warmth, True)
                 anchor = b
             elif (state.mood and b-a <= 5 and b-anchor <= 13 and
-                  (step.action in ("stay","check","maintain","work") or _ACK.search(text)
+                  (step.action in ("stay","check","maintain","work","ask","nestle","snug","resting") or _ACK.search(text)
                    or cue.beat in ("check","tell"))):
                 half = _PROFILES[state.mood][0]
                 strength = .87 * 2**(-(since + .45*(b-a))/half)

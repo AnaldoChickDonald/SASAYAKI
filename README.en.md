@@ -8,7 +8,7 @@ python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/do
 
 Wrap an existing TTS function with `sasayaki.binaural_tts` once per conversation, or start `sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086` with your local server's port. Point only the speech endpoint to `http://127.0.0.1:18086/v1/audio/speech`. Use [Windows setup](WINDOWS.en.md) for a portable app without a Python installation.
 
-[Listen to five short scenes](index.html) with matched takes in mono, line-by-line conversation and full-script staging. A confidence, ear care, bedtime, reassurance and a farewell use no side assignments, acting tags or LLM. Recognition depends on Japanese phrasing and context. Use the same session for consecutive replies.
+[Listen to five short scenes](index.html) with matched takes in mono, line-by-line conversation and full-script staging. A confidence, ear care, bedtime, reassurance and a farewell use no side assignments, acting tags or LLM. In [Bedtime](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes), the voice leans in slightly on the question. Conversation mode waits for the next line before moving closer. Full-script staging can start the move in the gap after the question. The updated bedtime and farewell cues are available on main and will differ from the v0.13.1 Beta downloads. Recognition depends on Japanese phrasing and context. Use the same session for consecutive replies.
 
 [日本語](README.md) · [Compare three workflows](index.html) · [Voice acting demo](demo/voices/index.html) · [Windows](WINDOWS.en.md) · [MIT License](LICENSE)
 

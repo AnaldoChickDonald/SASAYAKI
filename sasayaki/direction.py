@@ -10,7 +10,7 @@ from .gesture import is_secret
 from .dsp import RATE
 from .script_context import Director, intent, CROSS
 from .script_flow import Flow, role
-from .script_sync import HZ, align, describe, measure
+from .script_sync import HZ, align, describe, measure, stage_motion
 
 
 # Stage directions, never free dialogue. A soft tag describes delivery,
@@ -242,7 +242,12 @@ def plan(spans, size, side, audio=None, *, steps=None, sync=True, expression=Non
                 crossings.append((lo,hi))
         phrase = measure(audio, start, end) if use_audio else None
         notes = describe(phrase)
-        if (phrase and sign == new_sign and left == a and expires is None
+        special = "farewell" if steps and steps[i].farewell and kind == "release" else kind
+        if (steps and special in ("ask", "nestle", "snug", "resting", "farewell")
+                and sign == new_sign and left == a and not cue.events and not (i and spans[i-1][3].events)):
+            stage_motion(track, a, b, last, np.array([sign*previous[0], previous[1]]),
+                         np.array([sign*pose[0], pose[1]]), phrase, prior, special, notes)
+        elif (phrase and sign == new_sign and left == a and expires is None
                 and not cue.events and (kind not in ("breath","prepare") or phrase.breath) and
                 not (i and spans[i-1][3].events) and
                 (not crossings or a-120 >= crossings[-1][1])):

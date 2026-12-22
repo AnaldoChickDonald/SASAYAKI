@@ -16,6 +16,48 @@ _BARRIER = re.compile(r'[「」『』“”"<>\[\]]|って言|と言っ|とい�
 _TOPIC = re.compile(r"天気|予定|仕事|ランチ|買い物|明日何|設定|ニュース|打ち合わせ|何時|テスト|マイク")
 
 
+# The speaker's question is only a small lean. Completing a movement
+# requires another cue in the same scene. Angles are unsigned, below ear range.
+CLOSE_POSES = {"bed": (20., .25), "ask": (27., .35), "nestle": (46., .85),
+               "snug": (51., .91), "resting": (39., .48)}
+_ASK = re.compile(r"(?:寄って|くっついて|近づいて|近寄って|そばに行って)も(?:いい|良い)(?:かな|ですか|かしら)?[？?…。！!]*$")
+_JOIN = re.compile(r"(?:寄るね|寄り添うね|くっつくね|くっつこう|近づくね|そばに行くね)[。…！!]*$")
+_ACCEPT = re.compile(r"^(?:うん[、。…]*)?(?:いいよ|おいで|どうぞ|じゃあ[、。…]*失礼します|あったかいね|暖かいね|温かいね)[。…！!]*$")
+_MORE = re.compile(r"^(?:あと|もう)(?:少し|ちょっと)(?:だけ)?(?:、?近くに)?[。…！!]*$")
+_STOP = re.compile(r"だめ|ダメ|いやだ|無理|待って|離れ|やめ|やだ|やっぱりいい|いいえ|嫌|言ってな|言っていな|いってな|許可してな|許してな|断る|こないで|来ないで|ないで|しなくていい|大丈夫です")
+
+
+def decline(text):
+    return bool(_STOP.search(re.sub(r"\s+", "", text)))
+
+
+def proximity_phase(text, previous):
+    """Resolve a single adjacent beat, shared by chat and complete scripts."""
+    s = re.sub(r"\s+", "", text)
+    if previous not in CLOSE_POSES and previous != "hug":
+        return ""
+    if _BARRIER.search(s) or _TOPIC.search(s) or decline(s):
+        return ""
+    if re.fullmatch(r"(?:うん、?)?そのまま(?:で|でいいよ)?[。…！!]*", s):
+        return previous
+    if re.search(r"お?店|コンビニ|スーパー|帰りに|立ち寄|寄り道|病院|会社|学校|実家|家に|駅に", s):
+        return ""
+    if _ASK.search(s):
+        return "ask" if previous in ("bed", "ask") else previous
+    if previous in ("nestle", "snug"):
+        if _MORE.fullmatch(s):
+            return "snug"
+        if _SETTLE.search(s) or _JOIN.search(s) or _ACCEPT.fullmatch(s):
+            return previous
+    if _JOIN.search(s) or (previous in ("ask", "hug") and _ACCEPT.fullmatch(s)):
+        return "nestle"
+    if previous == "ask":
+        return ""  # A vague response does not confirm an invitation.
+    if previous in ("bed", "resting") and _SETTLE.search(s):
+        return "resting"
+    return ""
+
+
 def whispered(text):
     """An explicit performance in the line, not a quotation or a refusal."""
     return bool(not _BARRIER.search(text) and re.search(
@@ -67,8 +109,9 @@ def follow(text, previous, side, *, close_side=None):
             return "switched", ("right" if side == "left" else "left")+"-ear"
         if _CHECK.search(text):
             return "clean", side+"-ear"
-    if previous == "bed" and event in ("closer", "settle"):
-        return "bed", (close_side or side)+"-close"
+    phase = proximity_phase(text, previous)
+    if phase:
+        return phase, "near" if phase in ("bed", "hug") else (close_side or side)+"-close"
     if previous == "aside" and not event and len(text) <= 32:
         return "told", side+"-ear"
     return None

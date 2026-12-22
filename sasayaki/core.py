@@ -63,11 +63,20 @@ def _duration(size, voiced_end, seconds):
     return max(1, min(round(12.2*RATE), end-min(round(.9*RATE), round(end*.35))))
 
 
-def _trajectory(start, target, via):
+def _scene_pose(name, side):
+    # Keep public positions and their explicit coordinates unchanged.
+    # A cancelled invitation retains its coordinates but cannot be accepted later.
+    name = name.removeprefix("held-")
+    if name in situations.CLOSE_POSES:
+        angle, depth = situations.CLOSE_POSES[name]
+        return (-angle if side == "left" else angle), depth, 0.
+
+
+def _trajectory(start, target, via, poses=(None, None)):
     if start not in POSES or target not in POSES or via not in ("front", "back"):
         raise ValueError("Invalid position or route")
-    a, near, room = POSES[start]
-    b, dest, mix = POSES[target]
+    a, near, room = poses[0] or POSES[start]
+    b, dest, mix = poses[1] or POSES[target]
     route = None
     if a*b < 0:
         route = via
@@ -79,10 +88,16 @@ def _trajectory(start, target, via):
 
 
 def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0., comfort=False,
-            period=2.6, micro=0., trace=None, motion=None, ear_settings=ear.EarSettings(), previous_intensity=None):
+            period=2.6, micro=0., trace=None, motion=None, ear_settings=ear.EarSettings(), previous_intensity=None,
+            poses=(None, None), farewell=False):
     ear_settings = ear.EarSettings.parse(ear_settings)
-    a, b, near, dest, room, mix, route = _trajectory(start, target, via)
+    a, b, near, dest, room, mix, route = _trajectory(start, target, via, poses)
     duration = _duration(size, voiced_end, seconds)
+    delay = 0
+    if farewell and seconds is None:
+        end = voiced_end or size
+        duration = min(RATE, max(1, round(.52*end)))
+        delay = end-duration
     ear_scene = start.endswith("-ear") or target.endswith("-ear")
     for offset in range(0, size, BLOCK):
         n = min(BLOCK, size-offset)
@@ -90,7 +105,7 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.,
         lo, hi = max(0, offset-pad), min(size, offset+n+pad)
         x = np.pad(read(lo, hi), (pad-offset+lo, offset+n+pad-hi))
         t = np.arange(offset-pad, offset+n+pad)
-        p = np.clip(t/max(1, duration-1), 0., 1.)
+        p = np.clip((t-delay)/max(1, duration-1), 0., 1.)
         u = p*p*(3.-2.*p)
         angle = a+(b-a)*u
         # Retreat gently while crossing between ears.
@@ -154,7 +169,7 @@ def render(samples, rate=RATE, *, position="front", to=None, via="front",
 
 def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=False,
             period=2.6, micro=0., trace=None, direction=None, metadata=None,
-            ear_settings=ear.EarSettings(), previous_intensity=None):
+            ear_settings=ear.EarSettings(), previous_intensity=None, poses=(None, None), farewell=False):
     x = _mono(samples)
     if not 8000 <= rate <= 192000:
         raise ValueError("Supported input rates: 8000–192000 Hz")
@@ -168,7 +183,8 @@ def _render(samples, rate, position, to, via, seconds, hrir, pulse, comfort=Fals
         metadata.update(kind=pose.kind, degrees=pose.degrees, depth=pose.depth, face_db=pose.turn_db,
                         arrive_s=round(motion[1][32]/RATE, 4), leave_s=round(motion[1][33]/RATE, 4))
     chunks = _blocks(lambda a,b: x[a:b], len(x), _last_voice(x), position,
-                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort, period, micro, trace, motion, ear_settings, previous_intensity)
+                     position if to is None else to, via, seconds, _bank(hrir), pulse, comfort, period, micro, trace, motion, ear_settings, previous_intensity,
+                     poses, farewell)
     audio = np.concatenate(list(chunks))
     return movement.presence(audio, motion) if motion else audio
 
@@ -268,7 +284,7 @@ class Scene:
             return "still"
         return kind
 
-    def _plan(self, request, reply, to, gesture, duration, kind=""):
+    def _plan(self, request, reply, to, gesture, duration, kind="", listener=""):
         target = self.resolve(request) if to is None else to
         still = hold_position(request, self._still)
         hint = validate_gesture(gesture)
@@ -287,11 +303,17 @@ class Scene:
                 and kind != "topic" and (continues(reply, request) or kind == "continue")):
             secret = True
         situation = self._situation if monotonic() < self._situation_until else ""
+        declined = (situation in situations.CLOSE_POSES or situation == "hug") and (
+            situations.decline(request) or situations.decline(listener))
         if directed:
             visiting = False
+        elif declined and (not free or "ないで" in request):
+            # A stop/hold must not fall through to the named close position.
+            return target, still, "", self.position, visiting, "held-"+situation
         elif (self.adaptive and free and hint == "auto" and duration >= .45
               and (visiting or self.position == "front") and kind not in ("topic", "skip")
               and not blocks_gesture(request) and reply
+              and not declined
               and (move := situations.follow(reply, situation, self._ear_side, close_side=self._secret_side))):
             scene, destination = move
             return target, still, "secret" if scene == "aside" else "", destination, True, scene
@@ -318,14 +340,14 @@ class Scene:
                   and (self._turns_since is None or self._turns_since >= profile.rest)):
                 gesture = cue
         # An interrupted or completed scene must not interpret a later 'other side'.
-        keep = situation if visiting and not free and not directed else ""
+        keep = situation if visiting and not directed and (not free or "ないで" in request) else ""
         return target, still, gesture, destination, visiting, keep
 
     def delivery(self, reply, *, request="", gesture="auto", listener="", turn=""):
         """Preview the intention. Actual duration gates are applied after synthesis."""
         kind = self._interpret(request, reply, listener, turn, gesture)
         request = self._ear_request(request, listener, kind)
-        _, _, cue, end, _, _ = self._plan(request, reply, None, gesture, math.inf, kind)
+        _, _, cue, end, _, _ = self._plan(request, reply, None, gesture, math.inf, kind, listener)
         allow = whisper_preference(request, self._allow_whisper)
         primary = spatial_instruction(reply, request, self.position, end, cue, allow)
         if (not primary and self._tone and monotonic() < self._until
@@ -343,7 +365,7 @@ class Scene:
             raise ValueError("Supported input rates: 8000–192000 Hz")
         kind = self._interpret(request, reply, listener, turn, gesture)
         request = self._ear_request(request, listener, kind)
-        plan = self._plan(request, reply, to, gesture, len(samples) / rate, kind)
+        plan = self._plan(request, reply, to, gesture, len(samples) / rate, kind, listener)
         automatic = gesture == "auto"
         target, still, gesture, destination, visiting, situation = plan
         profile = MOTIONS[self.motion]
@@ -352,7 +374,9 @@ class Scene:
                 and destination != self.position):
             arrival = quiet_onset(samples, rate)
             seconds = arrival
-        if destination != target and seconds is None:
+        farewell = (automatic and self._visiting and destination == "front" and to is None
+                    and placement(request) is None and situations.recognize(reply) == "farewell")
+        if destination != target and seconds is None and not farewell:
             crossing = (situation == "switched" and self.position.endswith("-ear")
                         and destination != self.position)
             seconds = min(2.2 if crossing else 1.05, .65 * len(samples) / rate)
@@ -381,12 +405,15 @@ class Scene:
             scene = "natural"
         whispered = (_wants_whisper(request) or situations.whispered(reply)
                      or (delivery == _EAR and not scene and previous != "standard"))
+        if scene.removeprefix("held-") in situations.CLOSE_POSES:
+            scene = "bed"
         level = ear.select(self.ear_settings, scene, whispered=whispered, previous=previous)
         settings = ear.EarSettings(level, self.ear_settings.whisper_boost)
         metadata.update(earIntensity=level, earActive=self.position.endswith("-ear") or destination.endswith("-ear"))
+        poses = (_scene_pose(self._situation, self._secret_side), _scene_pose(situation, self._secret_side))
         y = _render(samples, rate, self.position, destination, route, seconds, self.hrir,
                     pulse, comfort, period, micro, trace, direction, metadata, settings,
-                    previous if self.ear_settings.intensity == 'auto' else None)
+                    previous if self.ear_settings.intensity == 'auto' else None, poses, farewell)
         path = dict(start=self.position, end=destination, route=route, seconds=len(y)/RATE,
                     points=trace, character=self.character, **metadata)
         same = bool(turn and turn == self._context.turn)
