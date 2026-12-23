@@ -2,7 +2,7 @@
 
 ## Getting started
 
-The portable app is unsigned. Check the source and compare the complete hash from `Get-FileHash .\SASAYAKI-0.13.3b1-Windows-x64.zip` with SHA256SUMS-0.13.3b1.txt. A match checks integrity only. Stop if unsure. Keep Windows protection on.
+The portable app is unsigned. Check the source and compare the complete hash from `Get-FileHash .\SASAYAKI-0.13.4b1-Windows-x64.zip` with SHA256SUMS-0.13.4b1.txt. A match checks integrity only. Stop if unsure. Keep Windows protection on.
 
 1. Start Irodori and note the current speech URL. Open SASAYAKI.exe.
 2. Verify the top URL and start the relay.
@@ -25,7 +25,7 @@ The five scenes on the showcase page support time-aligned comparison in conversa
 - Script direction needs lines aligned with audio. Plain WAV conversion uses the requested path. No video import or automatic transcription is included. The relay processes complete WAV responses.
 - Ear contact is a perceptual effect. Distance and front/back perception vary by listener and equipment.
 
-## Script rendering (0.13.3 Beta)
+## Script rendering (0.13.4 Beta)
 
 **Sustain emotion and add subtle head and body motion** is on by default. Short acknowledgements can carry the posture of a shy, happy or reassuring line. Emotional intensity and closeness decay separately on the script clock. Topic changes, explicit directions and longer pauses end the gesture. Nothing carries into a new script.
 
@@ -61,9 +61,9 @@ Soft speech moves slightly closer. Whispers approach one ear. A kiss tag within 
 
 1. Extract the whole ZIP. Keep SASAYAKI.exe and _internal together. No Python setup is needed. Start your local Irodori server separately.
 2. In Language / 言語 select English and reopen the app. For a single launch use SASAYAKI.exe --lang=en. The Japanese sample lines, listener directions and speech instructions remain Japanese.
-3. Enter the same local speech URL your chat app uses, including its path. Keep Standard and Normal for your first test. Select Check and start.
+3. Enter the same local speech URL your chat app uses, including its path. Start with Standard and the Natural character. Select Check and start.
 4. Lower headphone volume and try a preview. The preview uses the first model's default voice. Copy URL and paste it into the speech settings of your chat app. Keep the relay open.
-5. Emotion fills empty acting instructions on compatible Japanese speech servers. Under Presets → Tune motion, adjust how far the speaker leans in or draws back, speed and repetition variation. Select OK and Apply settings. Saving a preset excludes voices and connection details.
+5. Emotion fills empty acting instructions on compatible Japanese speech servers. Choose a character for everyday use. Under Advanced motion or Presets → Tune motion, adjust the motion level, how far the speaker leans in or draws back, speed and repetition variation. Select OK and Apply settings. Saving a preset excludes voices and connection details.
 6. To disconnect, choose Restore original URL. Paste the original URL back into your chat app before stopping the relay. If you linked a supported JSON file, close the chat app first and confirm the restoration. Simply exiting stops the relay without reverting the URL.
 7. For troubleshooting, check that your speech server supports /v1/models and /v1/audio/speech with complete WAV responses. The client must play stereo. The relay runs on this computer and does not open a microphone.
 

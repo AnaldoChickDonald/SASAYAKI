@@ -1,3 +1,13 @@
+# SASAYAKI v0.13.4 Beta
+
+Windows 版では、普段の動き方を「キャラクター」だけで選べるようにしました。動きの積極性は「動きの詳細設定…」に移しました。保存済みの設定、音響処理、初期値は従来通りです。
+
+- [イヤホンで試聴](https://analdochickdonald.github.io/SASAYAKI/)　[設定の組み合わせ例](https://analdochickdonald.github.io/SASAYAKI/#settings)　[導入方法](https://github.com/AnaldoChickDonald/SASAYAKI#readme)
+- Windows 版は Windows-x64.zip（未署名）を展開して SASAYAKI.exe を起動します。Python 版は wheel、オフライン試聴には Showcase.zip を選んでください。
+- [クレジットとライセンス](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.4-beta/NOTICES.md)
+
+Choose a character on the main Windows screen. Motion level is now under Advanced motion. Existing settings, defaults and audio rendering are unchanged.
+
 # SASAYAKI v0.13.3 Beta
 
 [会話デモ A で内緒話を聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-a)　[会話デモ B で囁きを聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-b)　[AIへの導入指示をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)
