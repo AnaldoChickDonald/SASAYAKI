@@ -2,7 +2,7 @@
 
 ## Getting started
 
-The portable app is unsigned. Check the source and compare the complete hash from `Get-FileHash .\SASAYAKI-0.13.1b1-Windows-x64.zip` with SHA256SUMS-0.13.1b1.txt. A match checks integrity only. Stop if unsure. Keep Windows protection on.
+The portable app is unsigned. Check the source and compare the complete hash from `Get-FileHash .\SASAYAKI-0.13.2b1-Windows-x64.zip` with SHA256SUMS-0.13.2b1.txt. A match checks integrity only. Stop if unsure. Keep Windows protection on.
 
 1. Start Irodori and note the current speech URL. Open SASAYAKI.exe.
 2. Verify the top URL and start the relay.
@@ -25,7 +25,7 @@ The five scenes on the showcase page support time-aligned comparison in conversa
 - Script direction needs lines aligned with audio. Plain WAV conversion uses the requested path. No video import or automatic transcription is included. The relay processes complete WAV responses.
 - Ear contact is a perceptual effect. Distance and front/back perception vary by listener and equipment.
 
-## Script rendering (0.13.1 Beta)
+## Script rendering (0.13.2 Beta)
 
 **Sustain emotion and add subtle head and body motion** is on by default. Short acknowledgements can carry the posture of a shy, happy or reassuring line. Emotional intensity and closeness decay separately on the script clock. Topic changes, explicit directions and longer pauses end the gesture. Nothing carries into a new script.
 

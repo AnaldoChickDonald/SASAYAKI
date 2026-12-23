@@ -1,14 +1,85 @@
-# SASAYAKI　v0.13.1 Beta
+# SASAYAKI　v0.13.2 Beta
 
 [![SASAYAKI　「囁いて」で、声が耳元へ。会話と台本から、耳元の動きを自動演出。](cover.png)](https://analdochickdonald.github.io/SASAYAKI/)
 
 **「囁いて」で、声が耳元へ。**
 
-SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変えるバイノーラル音響ツールです。Irodori などで合成した声や、収録済みの WAV を使えます。
+SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変える Python ライブラリです。Irodori などの音声合成と連携できるローカル HTTP API も付属します。実測 KU100 による音響処理は CPU で動きます。
 
-**[🎧 ブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[Windows版と試聴用ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases)　·　[3ステップで接続](WINDOWS.md)　·　[English](README.en.md)
+**[🎧 35秒の動画と5場面を聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[会話アプリへの導入を AI に頼む](#ai-に導入をお願いする)　·　[English](README.en.md)
 
-**まずは、両耳にイヤホンを着けて小さな音量で。** 29秒のデモでは、左右の位置も囁きも指示していません。「みんなには内緒だよ」で左耳に寄り、耳かきの「反対側も」で右耳へ移ります。5つの場面で、同じ台詞の原音と聴き比べられます。
+## まず試す
+
+- [35秒の動画と5場面をブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)
+- [Windows 版を入手する](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/SASAYAKI-0.13.2b1-Windows-x64.zip) ・ [起動手順](WINDOWS.md)
+- [聴いた感想を送る](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=feedback.yml) ・ [不具合を報告する](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=problem.yml)（公開されるため、個人情報、会話、音声は含めないでください）
+
+## Python ライブラリと API で始める
+
+GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
+
+```sh
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
+```
+
+### Python から使う
+
+```python
+from sasayaki import convert_wav
+
+convert_wav("voice.wav", "binaural.wav", position="front", to="left-ear")
+```
+
+手元のモノラル WAV を、正面から左耳に寄る 48 kHz のステレオ WAV に変換します。出力は新しいファイル名を指定してください。会話中に台詞から位置を決める場合は、既存の音声合成関数を会話ごとに一度だけ包みます。
+
+```python
+from sasayaki import binaural_tts
+
+# synthesize(text) は WAV バイト列または (PCM 配列, サンプルレート) を返す既存の関数
+speak = binaural_tts(synthesize)
+audio = speak("みんなには内緒だよ。")
+next_audio = speak("うん。", request="囁いて")
+```
+
+### 会話アプリと HTTP API でつなぐ
+
+同じ PC で Irodori などの音声合成サーバーを先に起動します。下の 8080 は実際のポートに置き換えてください。
+
+```sh
+sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086 --mode Standard
+```
+
+会話アプリの**音声合成先だけ**を `http://127.0.0.1:18086/v1/audio/speech` に変更します。合成側は `POST /v1/audio/speech` で WAV を返し、再生側はステレオ WAV に対応している必要があります。音声合成モデルは別途用意します。
+
+接続先だけを変えた場合は返答文から動きを選びます。聞き手の「囁いて」も反映するには、アプリが `sasayaki_request` または `sasayaki_listener` を渡す必要があります。複数の会話を分けるときは `X-Sasayaki-Session` に会話ごとの ID を設定します。
+
+### 再生途中で話しかけられる通話アプリ
+
+[実機の計測条件と結果](RELEASE_NOTES.md)では、短い4台詞の立体化処理は中央値35.9 ms。左右の移動などで50 msを超えることもあります。
+
+割り込みの検出と停止は通話アプリが担当します。マイクを別途購入する必要はありません。再生中も録音でき、録音を始めても左右別の音が再生できるかを確認してください。[Windows の従来型 Bluetooth 音声](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-classic-audio)では、イヤホンのマイクを開くと通話用のモノラルに切り替わる場合があります。その場合は、出力をイヤホン、入力を PC 内蔵マイクなどに分けるとステレオを保ちやすくなります。スピーカー利用時は再生音の誤検出にも注意してください。
+
+#### Python で再生位置を引き継ぐ
+
+[割り込み対応例](examples/barge_in.py)のように、会話ごとに `from sasayaki import InterruptibleCall` で読み込んだ `InterruptibleCall(stop_and_flush)` を1つ使います。発話開始時に、再生中の文で実際に聞こえた48 kHzのフレーム数を取得し、同じ asyncio ループで `epoch = call.speech_started(played_frames=n)` を呼びます。未再生分を含む書き込み数や左右を足したサンプル数は使いません。数が分からないときは引数を省略すると直前に確定した位置を保ちます。
+
+`stop_and_flush` は再生とキューを止める同期関数です。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
+
+#### HTTP 中継で再生位置を引き継ぐ（任意）
+
+URL の変更だけなら合成時に位置が確定します。再生位置を渡せるアプリは `GET /health` の `deferred_playback` が true のときに以下を使用できます。
+
+1. `POST /v1/audio/speech` に `X-Sasayaki-Session: call-1` と `X-Sasayaki-Playback: deferred` を付け、応答の `X-Sasayaki-Playback-ID` を保存します。プレビューとの併用はできません。
+2. 再生が終わったら同じ中継の `POST /playback` に `Content-Type: application/json`、同じセッション、`X-Sasayaki-Control: playback` を付けて `{"id":"受け取ったID","finished":true}` を送ります。中断したら再生を即停止し、代わりに `{"id":"受け取ったID","played_frames":12000}` のように通知します。12000 は 0.25 秒、0 は未再生です。
+3. 各セッションで1文ずつ、通知の成功後に次の合成を依頼します。新しい合成で古い ID は無効になります。重複・期限切れの通知は HTTP 409 です。保持上限は64セッションです。
+
+再開位置は毎秒25点の軌跡から補間した目安です。古い返答の破棄、発話検出、再生停止はアプリ側で行います。連続 PCM や `stream: true` には対応せず、接続を切っても上流の合成自体は止まりません。
+
+### Windows で簡単に始める
+
+Python の準備を省きたい方は [Windows x64 版](https://github.com/AnaldoChickDonald/SASAYAKI/releases) を展開し、SASAYAKI.exe を起動してください。[図解付き3ステップ](WINDOWS.md)で同じ中継を設定できます。
+
+**まずは、両耳にイヤホンを着けて小さな音量で。** 35秒の動画では同じ囁きを原音と左耳の密着で比較し、耳かきの左右移動と添い寝の接近が続きます。最後の一言には囁きタグを使いました。別の29秒の音声デモでは、左右の位置も囁きも指示していません。「みんなには内緒だよ」で左耳に寄り、耳かきの「反対側も」で右耳へ移ります。5つの場面で、同じ台詞の原音と聴き比べられます。
 
 会話アプリから「囁いて」を聞き手の指示として渡すと、声が片方の耳元に寄ります。初めて寄る側はランダム。同じ場面ではその側に留まり、「左耳で囁いて」のように指定すればそちらを優先します。声そのものの囁き方は音声合成エンジンと演技設定によって変わります。
 
@@ -32,7 +103,7 @@ SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離�
 
 ## まずは、内緒話と耳かきを聴いてみる
 
-[紹介ページの5場面](index.html) では、同じ声を原音・会話で自動・台本で自動の順に切り替えられます。「みんなには内緒だよ」の次の台詞や、耳かき中の「反対側も」に注目してください。[添い寝](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes)では「寄ってもいい？」で少し身を寄せます。会話版では次の「うん、あったかいね」を受けてさらに近づきます。台本版は先の台詞を読めるので、問いかけの後の間から動き始めます。癒やしは小さな接近、お別れは「そろそろ行くね」の語尾に注目してください。添い寝とお別れの新しい動きは main で試せます。配布済みの v0.13.1 Beta には含まれません。方向指定・演技タグ・外部 LLM は使っていません。日本語の表現と直前の状況を手掛かりにするため、言い換えや文脈によっては動かない場合もあります。会話の中で動きを引き継ぐには同じセッションを使います。
+[紹介ページの5場面](index.html) では、同じ声を原音・会話で自動・台本で自動の順に切り替えられます。「みんなには内緒だよ」の次の台詞や、耳かき中の「反対側も」に注目してください。[添い寝](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes)では「寄ってもいい？」で少し身を寄せます。会話版では次の「うん、あったかいね」を受けてさらに近づきます。台本版は先の台詞を読めるので、問いかけの後の間から動き始めます。癒やしは小さな接近、お別れは「そろそろ行くね」の語尾に注目してください。方向指定・演技タグ・外部 LLM は使っていません。日本語の表現と直前の状況を手掛かりにするため、言い換えや文脈によっては動かない場合もあります。会話の中で動きを引き継ぐには同じセッションを使います。
 
 ## どこまで演出を任せる？
 
@@ -77,7 +148,9 @@ sasayaki-script demo/story/lines.json new-voice.wav --tts-port 8080
 
 Muse・Codex・Claude Code など、PC の設定を操作できる AI にコピーできます。
 
-> このフォルダーの AGENTS.md と WINDOWS.md を確認し、SASAYAKI Standard を耳元の強さ「自動」で私の会話アプリに導入してください。先に音声合成先の互換性を確認し、元の設定を復元できるよう控えてください。変更は音声合成先だけに限定し、人格・記憶・声のモデルはそのままでお願いします。中継の状態と「みんなには内緒だよ。」で動作を確認し、元に戻す方法も教えてください。会話履歴や音声を外部に送らないでください。
+[Muse などに渡す手順](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/AGENTS.md)
+
+> https://github.com/AnaldoChickDonald/SASAYAKI の AGENTS.md を読んで、SASAYAKI Standard を会話アプリの音声合成に組み込んで。耳元の強さは自動で。先に互換性を調べ、元の接続先を控えて、合成先だけを変更してね。人格・記憶・声のモデルはそのままで。「みんなには内緒だよ」のテスト音声でステレオ出力まで確認し、戻し方も教えて。
 
 切り替え用
 
@@ -113,7 +186,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.1 Beta）
+## 台本から自動演出（0.13.2 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -228,7 +301,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.1b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.2b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。
@@ -471,7 +544,7 @@ second = speak("うん、聞いてるよ。", request="左耳に来て")
 
 Python からは `speak = binaural_tts(synthesize, acting=True)` で Emotion を有効にします。合成関数が `instructions` キーワードを受け取れる場合に使ってください。次のサンプルでも末尾に `--mode Emotion` を付けられます。
 
-既存の Irodori サーバーで試す例 (Source ZIP · `examples/irodori.py`) は /v1/audio/speech 互換の WAV 応答用です。URL・モデル・声は利用中の値に合わせてください。合成サーバーは別途起動します。
+[既存の Irodori サーバーで試す例](examples/irodori.py) は /v1/audio/speech 互換の WAV 応答用です。URL・モデル・声は利用中の値に合わせてください。合成サーバーは別途起動します。
 
 ```sh
 python examples/irodori.py --url http://127.0.0.1:8080/v1/audio/speech --model MODEL --voice VOICE --folder turns --turn "どうしたの" "内緒だよ。" --turn "左耳に来て" "うん。"
@@ -500,7 +573,7 @@ assert scene.position == "right-ear"
 sf.write("third.wav", third, RATE, subtype="PCM_24")
 ```
 
-3つの発話を書き出すサンプル (Source ZIP · `examples/conversation.py`) は、新しい出力フォルダを指定して実行できます。
+[3つの発話を書き出すサンプル](examples/conversation.py) は、新しい出力フォルダを指定して実行できます。
 
 ```sh
 python examples/conversation.py turns --turn "左耳に来て" demo/source.wav --turn "続きを聞かせて" demo/source.wav --turn "背後を回って右耳に来て" demo/source.wav
@@ -513,7 +586,7 @@ python examples/conversation.py turns --turn "左耳に来て" demo/source.wav -
 
 ### 同じ指示を左右から試す
 
-比較用サンプル (Source ZIP · `examples/compare_turns.py`) を `python examples/compare_turns.py` で実行すると、`turns-comparison/` に各11秒の WAV が2本できます。開始位置だけを変え、同じチャイムを5つの返答に見立てます。下の時刻は各返答の開始、表の位置はその返答の到着先です。
+[比較用サンプル](examples/compare_turns.py) を `python examples/compare_turns.py` で実行すると、`turns-comparison/` に各11秒の WAV が2本できます。開始位置だけを変え、同じチャイムを5つの返答に見立てます。下の時刻は各返答の開始、表の位置はその返答の到着先です。
 
 | 開始 | 指示文 | 左耳スタート | 右耳スタート |
 | --- | --- | --- | --- |

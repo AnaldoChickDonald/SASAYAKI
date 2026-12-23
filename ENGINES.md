@@ -24,7 +24,7 @@ python -m examples.other_engines --engine voicevox --port 50021 --speaker 1 --te
 python -m examples.other_engines --engine style-bert-vits2 --port 5000 --model 0 --speaker 0 --text "おかえり。" --request "右耳に来て" --out right.wav
 ```
 
-接続例 (Source ZIP · `examples/other_engines.py`)は Standard 相当の処理です。台詞はこの PC の合成先に送ります。聞き手の指示は SASAYAKI だけで扱います。合成先のアクセスログには台詞が残る可能性があります。会話では同じ `adapter` の戻り値を会話ごとに使い回すと前の位置を維持します。
+[接続例](examples/other_engines.py)は Standard 相当の処理です。台詞はこの PC の合成先に送ります。聞き手の指示は SASAYAKI だけで扱います。合成先のアクセスログには台詞が残る可能性があります。会話では同じ `adapter` の戻り値を会話ごとに使い回すと前の位置を維持します。
 
 Windows 版の URL 変更には OpenAI 互換の音声合成 API と完全な WAV 応答が必要です。この2つのネイティブ API 用の例は、Python から直接呼び出します。演技指示の変換は含みません。
 
