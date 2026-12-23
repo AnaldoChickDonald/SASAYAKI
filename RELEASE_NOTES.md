@@ -1,3 +1,28 @@
+# SASAYAKI v0.13.5 Beta
+
+「[whispering]おやすみ。」といった囁きの指定で、Standard でも声が耳元に近づきます。台詞と既存の演技指示はそのまま音声合成エンジンへ渡します。
+
+- 同じ発話にキスの指定や「ちゅっ」があるときは、タグによる接近を控えます。正面では正面、耳元では同じ耳を保ちます。音だけでキスを識別する機能はありません。
+- Python の InterruptibleCall で再生タスクがキャンセルされたり、再生処理が例外を返したりしたときに、該当する再生キューを停止します。
+- [試聴ページの左右チェック](https://analdochickdonald.github.io/SASAYAKI/#stereo-check)で、マイクを使わずイヤホンの左右を確認できます。
+
+## ダウンロード
+
+- **Windows x64**　Windows-x64.zip をすべて新しいフォルダーに展開し、SASAYAKI.exe を起動します。未署名です。既存の設定ファイルを削除する必要はありません。
+- **Python 3.10 以上**　whl をダウンロードし、仮想環境で `python -m pip install --upgrade ./sasayaki_audio-0.13.5b1-py3-none-any.whl` を実行してください。更新後は中継を再起動します。
+- **Muse**　連携済みのスペースは[専用スキル](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.5-beta/skills/sasayaki-muse-talk/SKILL.md)で再導入します。iPhone 実機での通話は未検証です。
+- **試聴**　Showcase.zip はオフライン試聴用です。Voice-Demo は音声の比較用です。
+
+[使い方](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.5-beta/GUIDE.md)　[クレジットとライセンス](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.5-beta/NOTICES.md)
+
+## English
+
+Standard follows existing whisper cues in live calls while preserving the original dialogue and acting instructions. Kiss cues in the same utterance suppress automatic approach. InterruptibleCall now flushes current playback on cancellation or failure. The listening page includes a left/right headphone check.
+
+Use the unsigned Windows x64 ZIP or install the Python wheel. Restart the relay after upgrading. The Muse integration is experimental and has not been tested on an iPhone.
+
+---
+
 # SASAYAKI v0.13.4 Beta
 
 Windows 版では、普段の動き方を「キャラクター」だけで選べるようにしました。動きの積極性は「動きの詳細設定…」に移しました。保存済みの設定、音響処理、初期値は従来通りです。

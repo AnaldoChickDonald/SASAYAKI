@@ -4,10 +4,22 @@
 
 ## Python ライブラリと API で始める
 
+### 通話で演技タグを使う
+
+v0.13.5 Beta の Python 版と Windows 版で利用できます。Muse は[専用スキル](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/skills/sasayaki-muse-talk/SKILL.md)を再適用してください。
+
+Standard でも `[whispering]おはよう。` や `<whisper>おはよう。</whisper>`、`【囁き】おはよう。` を手掛かりに耳元へ寄ります。API や Python の `instructions` に明示した囁きにも対応します。途中から小声になる場合は音声の間と音量の変化を使って到着を合わせます。演技指示や台詞はそのまま音声合成エンジンに渡します。対応する書式をお使いください。
+
+- 同じ発話の中にキスの指定や「ちゅっ」があるときは、囁きタグによる移動を控えます。正面なら正面、耳元なら同じ耳を保ちます。キスと囁きで位置を分けたいときは別の発話にします。
+- `[soft]` だけでは耳元に移動しません。短い相づち（0.45秒未満）、引用や拒否、移動オフではタグによる接近を控えます。位置を明示したときはその指示が優先です。
+- 音だけからキスを識別する機能はありません。台詞にも演技指示にも手掛かりがない場合は区別できません。動かしたくない場合は `sasayaki_gesture="still"` を指定できます。
+
+### 配布版の導入
+
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/sasayaki_audio-0.13.5b1-py3-none-any.whl#sha256=07ed9c4d3eaa49d5bd83f493d83fdaa781c5fac0d555190bc5ad702121905774"
 ```
 
 ### Python から使う
@@ -51,7 +63,7 @@ sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086 --mode Standard
 
 [割り込み対応例](examples/barge_in.py)のように、会話ごとに `from sasayaki import InterruptibleCall` で読み込んだ `InterruptibleCall(stop_and_flush)` を1つ使います。発話開始時に、再生中の文で実際に聞こえた48 kHzのフレーム数を取得し、同じ asyncio ループで `epoch = call.speech_started(played_frames=n)` を呼びます。未再生分を含む書き込み数や左右を足したサンプル数は使いません。数が分からないときは引数を省略すると直前に確定した位置を保ちます。
 
-`stop_and_flush` は再生とキューを止める同期関数です。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
+`stop_and_flush` は再生とキューを止める同期関数です。再生中にタスクがキャンセルされた場合や再生処理が例外を返した場合にも、該当する再生がまだ有効なら呼ばれます。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
 
 #### HTTP 中継で再生位置を引き継ぐ（任意）
 
@@ -188,7 +200,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.4 Beta）
+## 台本から自動演出（0.13.5 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -303,7 +315,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.4b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.5b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。
