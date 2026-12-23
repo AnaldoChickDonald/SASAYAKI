@@ -10,7 +10,7 @@
 
 会話アプリの音声合成エンジンと連携して、返答を自動でバイノーラル化できます。手元の WAV ファイルにも声の動きや距離感を加えられます。
 
-**[PC用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)** して、PC を操作できる AI アシスタント に貼り付けてください。
+**[PC用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)** して、PC を操作できる Muse 等の AI アシスタントに貼り付けてください。
 
 <details>
 <summary>自分で導入する（Python・API ／ Windows）</summary>
@@ -28,9 +28,9 @@ python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/do
 
 ## スマホで使う
 
-**ASMR 通話（試験版）**　「左耳で囁いて」「もう一回」「反対の耳で」。会話に合わせて声が耳元に近づいたり、左右に移動したりします。自分の PC を起動しておく必要はありません。
+**ASMR 通話は Muse 専用（試験版）**　「左耳で囁いて」「もう一回」「反対の耳で」。会話に合わせて声が耳元に近づいたり、左右に移動したりします。自分の PC を起動しておく必要はありません。
 
-**[スマホ用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** して、Muse 等のチャットに貼り付けてください。導入には Muse のスペースを操作できる権限が必要です。元の演技を保つなら **Standard**（標準）、耳元で囁くように演技も変えたいなら **Emotion** を選べます。
+**[スマホ用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** して、Muse のチャットに貼り付けてください。元の演技を保つなら **Standard**（標準）、耳元で囁くように演技も変えたいなら **Emotion** を選べます。
 
 <details>
 <summary>ここで Standard の導入文をコピーする</summary>

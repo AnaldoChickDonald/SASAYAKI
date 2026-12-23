@@ -28,9 +28,9 @@ Bring your own TTS engine or convert existing WAV files.
 
 ## Use on a smartphone
 
-**ASMR calls (experimental)** — Ask in Japanese for a whisper in your left ear, then ask the speaker to switch sides. You can leave your PC off.
+**ASMR calls (Muse only, experimental)** — Ask in Japanese for a whisper in your left ear, then ask the speaker to switch sides. You can leave your PC off.
 
-**[Copy mobile setup instructions](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** and paste them into Muse or another assistant that can manage your Muse space. Choose **Standard** (default) to keep the original acting or **Emotion** to ask for a whisper at the ear.
+**[Copy mobile setup instructions](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** and paste them into Muse. Choose **Standard** (default) to keep the original acting or **Emotion** to ask for a whisper at the ear.
 
 <details>
 <summary>Copy the Standard prompt here</summary>
