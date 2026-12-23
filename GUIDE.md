@@ -7,7 +7,7 @@
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/sasayaki_audio-0.13.3b1-py3-none-any.whl#sha256=ebd286dd42bd9bd987155ed35accecb80f1c3555883ff33cb505b712d25b7af0"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
 ```
 
 ### Python から使う
@@ -188,7 +188,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.3 Beta）
+## 台本から自動演出（0.13.4 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -303,7 +303,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.3b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.4b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。

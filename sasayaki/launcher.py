@@ -40,7 +40,7 @@ class App:
         self.studio = None
         self.cancel_preview = False
         self.busy = False
-        root.title(tr('SASAYAKI 0.13.3 Beta  •  立体音響'))
+        root.title(tr('SASAYAKI 0.13.4 Beta  •  立体音響'))
         root.configure(bg=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -146,18 +146,15 @@ class App:
         row = tk.Frame(first, bg="white")
         row.pack(fill="x")
         label(row, tr('声')).pack(side="left")
-        for title, var, items, width in [("", self.mode, ("Standard", "Emotion"), 11),
-                                         (tr('動き'), self.motion, tuple(MOVES), 8)]:
-            if title:
-                label(row, title).pack(side="left", padx=(14, 0))
-            ttk.Combobox(row, values=items, width=width, textvariable=var,
-                         state="readonly").pack(side="left", padx=(6, 0))
+        ttk.Combobox(row, values=("Standard", "Emotion"), width=11, textvariable=self.mode,
+                     state="readonly").pack(side="left", padx=(6, 0))
+        ttk.Button(row, text=tr("動きの詳細設定…"), command=self.adjust).pack(side="right")
         label(row, tr('中継ポート')).pack(side="left", padx=(14, 6))
         self.port_box = ttk.Entry(row, width=6, textvariable=self.port)
         self.port_box.pack(side="left")
         row = tk.Frame(first, bg="white")
         row.pack(fill="x", pady=(7, 0))
-        label(row, tr('性格')).pack(side="left")
+        label(row, tr('キャラクター')).pack(side="left")
         ttk.Combobox(row, textvariable=self.character, values=CHARACTERS, width=11,
                      state="readonly").pack(side="left", padx=(6, 10))
         ttk.Combobox(row, values=tuple(STRENGTHS), width=8, textvariable=self.cleanup,
@@ -166,6 +163,7 @@ class App:
         self.hint = label(row, "")
         self.hint.pack(side="left")
         self.character.trace_add("write", self.describe)
+        self.motion.trace_add("write", self.describe)
         self.describe()
         self.start = button(first, tr('診断して開始'), lambda: self.check(True), True)
         self.start.pack(fill="x", pady=(12, 0))
@@ -317,6 +315,13 @@ class App:
         values = {}
         tk.Label(win, text=self.character.get() + tr("  ·  自発的な動きのみ"), bg="white", fg=INK,
                  font=("Yu Gothic UI", 12, "bold")).pack(padx=18, pady=10, anchor="w")
+        motion = tk.StringVar(master=win, value=self.motion.get())
+        row = tk.Frame(win, bg="white")
+        row.pack(fill="x", padx=18, pady=(0, 6))
+        tk.Label(row, text=tr("動きの積極性"), bg="white", fg=INK,
+                 font=("Yu Gothic UI", 10)).pack(side="left")
+        ttk.Combobox(row, textvariable=motion, values=tuple(MOVES), width=12,
+                     state="readonly").pack(side="right")
         for key, title, low, high in (("lean", tr("寄る幅"), 0, 150),
                                       ("retreat", tr("引く幅"), 0, 150),
                                       ("speed", tr("移動速度"), 70, 130),
@@ -331,11 +336,13 @@ class App:
                      activebackground=ACCENT, troughcolor="#F3E7EF").pack(side="right")
 
         def accept():
+            self.motion.set(motion.get())
             self.tuning = Tuning(**{k:v.get() for k,v in values.items()})
             win.destroy()
             self.note(tr("動きの調整を保存するには、開始または適用してください。"))
 
         def defaults():
+            motion.set(next(k for k, v in MOVES.items() if v == "normal"))
             for k, var in values.items():
                 var.set(getattr(Tuning(), k))
 
@@ -377,6 +384,9 @@ class App:
             self.note(str(exc), True)
 
     def describe(self, *_):
+        if MOVES[self.motion.get()] == "off":
+            self.hint.configure(text=tr("自発的な動きはオフ"))
+            return
         self.hint.configure(text={"Natural": tr('自然な寄り引き'),
                                   "Shy": tr('照れると少し大きく身を引く'),
                                   "Cheerful": tr('喜ぶと弾むように身を乗り出す'),
@@ -649,7 +659,7 @@ def support_report(profile, running):
     level = profile.ear_settings.intensity
     level = level if level in ("auto", "natural", "standard", "intimate") else "unknown"
     return "\n".join((
-        "SASAYAKI 0.13.3b1",
+        "SASAYAKI 0.13.4b1",
         "build=" + ("portable" if getattr(sys, "frozen", False) else "python"),
         "platform=" + ("windows" if sys.platform == "win32" else "other"),
         "relay=" + ("running" if running else "stopped"),
