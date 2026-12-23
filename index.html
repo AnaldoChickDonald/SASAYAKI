@@ -136,6 +136,10 @@ header{padding-bottom:15px}
 .dialogues p{margin:0 0 16px;color:var(--mute)}
 .dialogues video{width:100%;aspect-ratio:4/3;border-radius:16px;background:#17141e;margin-top:auto}
 @media(max-width:760px){.dialogues{grid-template-columns:minmax(0,1fr)}}
+.more{border-top:1px solid var(--rule)}
+.more>summary{padding:20px 0;cursor:pointer;font-weight:600;font-size:clamp(16px,2vw,20px)}
+.more>summary:hover{color:var(--pink)}
+.more:not([open]){margin:0}
 </style></head>
 <body><main>
 <nav><div class="brand"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
@@ -144,14 +148,11 @@ header{padding-bottom:15px}
 <div class="copy">
 <a href="https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta" class="tag">SASAYAKI　/　v0.13.3 Beta</a>
 <h1><span class="ja">「囁いて」で、<em>声が耳元へ。</em></span><span class="en">A voice that<br><em>moves closer.</em></span></h1>
-<p class="ja">「内緒だよ」で耳元へ。<br>「反対側も」で、もう片方の耳へ。</p>
-<p class="en">A secret draws the voice close. “The other side, too” brings it around to your other ear.</p>
 <p class="ja intro">Irodori などで合成した日本語の声に、台詞の流れに合わせて距離と方向をつけます。</p>
 <p class="en intro">Bring Japanese TTS to life with binaural movement guided by dialogue. Works with Irodori and other voice engines.</p>
 <div class="entry"><a class="cta" href="https://github.com/AnaldoChickDonald/SASAYAKI#readme"><span class="ja">GitHub で導入する</span><span class="en">Get started on GitHub</span> ↗</a>
 <a href="#setup"><span class="ja">AIに導入を頼む ↓</span><span class="en">Ask an AI ↓</span></a>
-<a href="#scenes"><span class="ja">5場面を試聴 ↓</span><span class="en">Try five scenes ↓</span></a></div>
-<div class="specs"><span>KU100</span><span class="ja">音響処理はPCのCPUだけ</span><span class="en">CPU audio processing</span><span class="ja">LLM不要</span><span class="en">No LLM required</span></div>
+<a href="#conversations"><span class="ja">会話デモ ↓</span><span class="en">Conversation demos ↓</span></a></div>
 </div>
 <div class="feature">
 <div class="cap"><span class="ja">イヤホン推奨　·　小さめの音量から</span><span class="en">Headphones · start at low volume</span><span>00:35</span></div>
@@ -162,6 +163,37 @@ header{padding-bottom:15px}
 <p class="ja">冒頭は同じ囁きの原音と左耳に固定した密着音を比較。耳かきと添い寝は台本から移動を決め、最後の一言に囁きタグを付けました。比較用に音量をそろえ、編集時に「内緒だよ」を原音・密着ともに2.5 dB、最後の「このまま眠ろうね」を1.8 dB上げています。</p>
 <p class="en">The opening compares mono with a fixed left ear. Dialogue guides the next two scenes, with a whisper tag on the last line. Editing included loudness matching, +2.5 dB on the same phrase in both opening takes and +1.8 dB on the last line.</p>
 Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · Video © SASAYAKI contributors · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · <a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/NOTICES.md">Credits</a></details>
+<section id="conversations">
+<h2><span class="ja">会話で聴く、声の動き</span><span class="en">Hear the voice move in conversation</span></h2>
+<div class="dialogues">
+<article id="conversation-a"><h3><a href="#conversation-a"><span class="ja">A　内緒の話</span><span class="en">A　A secret</span></a></h3>
+<p class="ja">位置指定なし。「内緒だよ」のあとも、秘密を打ち明けるまで左耳のそばに。</p><p class="en">No position cues. The voice stays by the left ear until the secret is out.</p>
+<video controls playsinline preload="none" poster="demo/conversation-a.jpg" src="demo/conversation-a.mp4" aria-label="内緒の話 24秒 / A secret, 24 seconds"></video></article>
+<article id="conversation-b"><h3><a href="#conversation-b"><span class="ja">B　おやすみ、もう一回。</span><span class="en">B　Say good night again</span></a></h3>
+<p class="ja">「もう一回」で右耳にもう一度。「反対の耳で」と頼むと、左耳へ。</p><p class="en">“Again” keeps the whisper on the right. “The other ear” takes it to the left.</p>
+<video controls playsinline preload="none" poster="demo/conversation-b.jpg" src="demo/conversation-b.mp4" aria-label="おやすみ、もう一回 29秒 / Say good night again, 29 seconds"></video></article>
+</div>
+<p class="note"><span class="ja">イヤホン推奨。聞き手は字幕のみ。定位図は実際の処理結果です。Irodoriの合成音声を使用し、囁きの音量を試聴用に調整しました。</span><span class="en">Use headphones. Japanese dialogue with a caption-only listener. The map follows the rendered path. Irodori whisper levels were adjusted for the demo.</span> <a href="NOTICES.md">Credits</a></p>
+</section>
+<section id="setup" aria-labelledby="setup-title">
+<h2 id="setup-title"><span class="ja">AIに導入を頼む</span><span class="en">Ask your AI to set it up.</span></h2>
+<p class="ja">依頼文をコピーして、PCの設定を操作できる Muse や Codex に貼り付けてください。コピーだけでは設定は変わりません。</p>
+<p class="en">Paste the instructions into an agent with access to your PC. Copying does not change your settings.</p>
+<div class="setupActions">
+<article><h3>Standard</h3><p class="ja">今の演技指示を保ち、声の位置と距離を自動で調整。迷ったらこちら。</p><p class="en">Keep the existing acting directions and add spatial movement.</p>
+<button class="cta" data-task="Standard"><span class="ja">Standard の導入文をコピー</span><span class="en">Copy Standard setup</span></button></article>
+<article><h3>Emotion</h3><p class="ja">位置と距離に加え、演技指示が空のとき、対応する音声合成に囁きや感情表現を依頼。</p><p class="en">Also suggest whispering and emotion when the engine accepts instructions and none were supplied.</p>
+<button class="cta" data-task="Emotion"><span class="ja">Emotion の導入文をコピー</span><span class="en">Copy Emotion setup</span></button></article>
+</div>
+<p class="ja">導入後の依頼文をコピー</p><div class="ops"><button data-task="check"><span class="ja">動作診断</span><span class="en">Check setup</span></button>
+<button data-task="switch"><span class="ja">モード変更</span><span class="en">Switch mode</span></button>
+<select id="targetMode" aria-label="変更先 / Target mode"><option>Emotion</option><option>Standard</option></select>
+<button data-task="restore"><span class="ja">元に戻す</span><span class="en">Restore</span></button>
+<span class="en">· copy instructions</span></div>
+<p id="copyState" role="status" aria-live="polite"></p>
+<details id="copyDetails"><summary><span class="ja">依頼文の確認・手動コピー</span><span class="en">Review or copy manually</span></summary>
+<textarea readonly id="promptText" rows="8" aria-label="依頼文 / Instructions"></textarea></details></section>
+<details class="more"><summary><span class="ja">5つの場面で原音・会話・台本を聴き比べる</span><span class="en">Compare five scenes with and without script context</span></summary>
 <section class="lesson preview"><div class="copy"><span class="tag">LISTEN　/　01</span>
 <h2 class="ja">同じ声で、3通り。</h2><h2 class="en">One voice, three ways.</h2>
 <p class="ja">原音・会話・台本を同じ再生位置で切り替えられます。この5場面は位置指定も演技タグも使っていません。</p>
@@ -201,6 +233,8 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 </div></section>
 <div class="annotation"><p class="ja">5場面の台詞から、自動で声の位置と耳元の強さを選びます。「詳細設定」で強さだけを固定できます。添い寝・癒やし・お別れは耳元まで寄りません。「左耳で3種類を試す」は試聴専用です。図は上から見た演出位置の目安です。</p>
 <p class="en">The same takes are staged line by line or with script context. Use Advanced to lock intensity. Bedtime, comfort and goodbye stay outside ear range. The fixed left ear is for comparison only. The map shows the render path from above. </p></div>
+</details>
+<details class="more"><summary><span class="ja">左右の移動と耳元の距離を試す</span><span class="en">Compare movement and distance</span></summary>
 <section class="lesson"><div class="copy">
 <div class="tag">DIRECTION　 /　 01 — 03</div>
 <h2 class="ja">一言だけ、行き先を伝えたら？</h2><h2 class="en">What if you choose the side?</h2>
@@ -230,48 +264,6 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 <div class="switch"><button><span class="ja">原音</span><span class="en">Dry</span></button><button><span class="ja">① 自動</span><span class="en">① Auto</span></button><button><span class="ja">② 指示</span><span class="en">② Direct</span></button><button><span class="ja">③ 台本</span><span class="en">③ Script</span></button></div>
 <p id="hint" aria-live="polite"></p>
 </div></section>
-<section id="conversations">
-<h2><span class="ja">会話で聴く、声の動き</span><span class="en">Hear the voice move in conversation</span></h2>
-<div class="dialogues">
-<article id="conversation-a"><h3><a href="#conversation-a"><span class="ja">A　内緒の話</span><span class="en">A　A secret</span></a></h3>
-<p class="ja">位置指定なし。「内緒だよ」のあとも、秘密を打ち明けるまで左耳のそばに。</p><p class="en">No position cues. The voice stays by the left ear until the secret is out.</p>
-<video controls playsinline preload="none" poster="demo/conversation-a.jpg" src="demo/conversation-a.mp4" aria-label="内緒の話 24秒 / A secret, 24 seconds"></video></article>
-<article id="conversation-b"><h3><a href="#conversation-b"><span class="ja">B　おやすみ、もう一回。</span><span class="en">B　Say good night again</span></a></h3>
-<p class="ja">「もう一回」で右耳にもう一度。「反対の耳で」と頼むと、左耳へ。</p><p class="en">“Again” keeps the whisper on the right. “The other ear” takes it to the left.</p>
-<video controls playsinline preload="none" poster="demo/conversation-b.jpg" src="demo/conversation-b.mp4" aria-label="おやすみ、もう一回 29秒 / Say good night again, 29 seconds"></video></article>
-</div>
-<p class="note"><span class="ja">イヤホン推奨。聞き手は字幕のみ。定位図は実際の処理結果です。Irodoriの合成音声を使用し、囁きの音量を試聴用に調整しました。</span><span class="en">Use headphones. Japanese dialogue with a caption-only listener. The map follows the rendered path. Irodori whisper levels were adjusted for the demo.</span> <a href="NOTICES.md">Credits</a></p>
-</section>
-<section id="setup" aria-labelledby="setup-title">
-<div class="tag">SETUP　/　AI</div>
-<h2 id="setup-title"><span class="ja">AIに導入を頼む</span><span class="en">Ask your AI to set it up.</span></h2>
-<p class="ja">依頼文をコピーして、PCの設定を操作できる Muse や Codex に貼り付けてください。コピーだけでは設定は変わりません。</p>
-<p class="en">Paste the instructions into an agent with access to your PC. Copying does not change your settings.</p>
-<div class="setupActions">
-<article><h3>Standard</h3><p class="ja">今の演技指示を保ち、声の位置と距離を自動で調整。迷ったらこちら。</p><p class="en">Keep the existing acting directions and add spatial movement.</p>
-<button class="cta" data-task="Standard"><span class="ja">Standard の導入文をコピー</span><span class="en">Copy Standard setup</span></button></article>
-<article><h3>Emotion</h3><p class="ja">位置と距離に加え、演技指示が空のとき、対応する音声合成に囁きや感情表現を依頼。</p><p class="en">Also suggest whispering and emotion when the engine accepts instructions and none were supplied.</p>
-<button class="cta" data-task="Emotion"><span class="ja">Emotion の導入文をコピー</span><span class="en">Copy Emotion setup</span></button></article>
-</div>
-<p class="ja">導入後の依頼文をコピー</p><div class="ops"><button data-task="check"><span class="ja">動作診断</span><span class="en">Check setup</span></button>
-<button data-task="switch"><span class="ja">モード変更</span><span class="en">Switch mode</span></button>
-<select id="targetMode" aria-label="変更先 / Target mode"><option>Emotion</option><option>Standard</option></select>
-<button data-task="restore"><span class="ja">元に戻す</span><span class="en">Restore</span></button>
-<span class="en">· copy instructions</span></div>
-<p id="copyState" role="status" aria-live="polite"></p>
-<details id="copyDetails"><summary><span class="ja">依頼文の確認・手動コピー</span><span class="en">Review or copy manually</span></summary>
-<textarea readonly id="promptText" rows="8" aria-label="依頼文 / Instructions"></textarea></details></section>
-<section id="uses">
-<div class="tag">HOW IT WORKS</div>
-<h2><span class="ja">同じ声、同じ台詞。変わるのは動き。</span><span class="en">One voice. Three ways to direct it.</span></h2>
-<div class="uses"><article><div class="num">01　/　AUTO</div><h3><span class="ja">返答だけでおまかせ</span><span class="en">Just the reply</span></h3>
-<p><span class="ja">対応アプリの音声合成先を変更。返答の中の「耳かきしてあげるね」をきっかけに、耳元へ移動します。</span><span class="en">Change the speech URL. An offer to clean an ear starts the approach automatically.</span></p><button class="try">▶　<span class="ja">自動で近づく声を聴く</span><span class="en">Play auto</span></button></article>
-<article><div class="num">02　/　DIRECTION</div><h3><span class="ja">会話の意図を伝える</span><span class="en">Add a direction</span></h3>
-<p><span class="ja">返答に聞き手の発言や「右耳に来て」を添えます。同じ会話では、次の一言にも位置が引き継がれます。</span><span class="en">Send the listener’s words or a request such as “move to my right ear”. The position persists in that session.</span></p><button class="try">▶　<span class="ja">右耳の声を聴く</span><span class="en">Play direction</span></button></article>
-<article><div class="num">03　/　SCRIPT</div><h3><span class="ja">台本全体で演出する</span><span class="en">Stage a script</span></h3>
-<p><span class="ja">前後の台詞と演技タグから場面を読み、録音の間や語尾に合わせて動きます。タグやLLMは任意です。</span><span class="en">Plan a scene across lines, then time movement to pauses and endings. Acting tags and a local LLM are optional.</span></p><button class="try">▶　<span class="ja">左耳から戻る動きを聴く</span><span class="en">Play script</span></button></article></div>
-<div class="aside"><span class="ja">再生中に切り替えると、同じ時点から聴き比べられます。上の4本はすべて同じ原音です。会話中の<strong>声の演技</strong>は別に選べます。Standard は元の演技を保ち、Emotion は演技指示が空のときに Irodori に囁きなどを依頼します。</span><span class="en">Switch during playback to keep your place in the same recording. Voice acting is a separate choice for conversations. Standard preserves delivery. Emotion can ask Irodori for a whisper or other performance when instructions are empty.</span> <a href="demo/voices/index.html">Standard / Emotion →</a></div>
-</section>
 <section id="ears">
 <div class="tag">EAR FOCUS　 /　 05.80 s</div>
 <h2><span class="ja">内緒話は、どれくらい近くで？</span><span class="en">How close should a whisper feel?</span></h2>
@@ -289,12 +281,26 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 </div>
 <div class="note"><span class="ja">イヤホンを両耳に着け、小さめの音量からお試しください。全音源を同じ再生倍率で比較できます。</span><span class="en">Start at low volume with headphones. All clips share one playback gain.</span></div>
 </section>
+</details>
+<details class="more"><summary><span class="ja">連携方法と処理時間を見る</span><span class="en">Integration and benchmarks</span></summary>
+<section id="uses">
+<div class="tag">HOW IT WORKS</div>
+<h2><span class="ja">同じ声、同じ台詞。変わるのは動き。</span><span class="en">One voice. Three ways to direct it.</span></h2>
+<div class="uses"><article><div class="num">01　/　AUTO</div><h3><span class="ja">返答だけでおまかせ</span><span class="en">Just the reply</span></h3>
+<p><span class="ja">対応アプリの音声合成先を変更。返答の中の「耳かきしてあげるね」をきっかけに、耳元へ移動します。</span><span class="en">Change the speech URL. An offer to clean an ear starts the approach automatically.</span></p><button class="try">▶　<span class="ja">自動で近づく声を聴く</span><span class="en">Play auto</span></button></article>
+<article><div class="num">02　/　DIRECTION</div><h3><span class="ja">会話の意図を伝える</span><span class="en">Add a direction</span></h3>
+<p><span class="ja">返答に聞き手の発言や「右耳に来て」を添えます。同じ会話では、次の一言にも位置が引き継がれます。</span><span class="en">Send the listener’s words or a request such as “move to my right ear”. The position persists in that session.</span></p><button class="try">▶　<span class="ja">右耳の声を聴く</span><span class="en">Play direction</span></button></article>
+<article><div class="num">03　/　SCRIPT</div><h3><span class="ja">台本全体で演出する</span><span class="en">Stage a script</span></h3>
+<p><span class="ja">前後の台詞と演技タグから場面を読み、録音の間や語尾に合わせて動きます。タグやLLMは任意です。</span><span class="en">Plan a scene across lines, then time movement to pauses and endings. Acting tags and a local LLM are optional.</span></p><button class="try">▶　<span class="ja">左耳から戻る動きを聴く</span><span class="en">Play script</span></button></article></div>
+<div class="aside"><span class="ja">再生中に切り替えると、同じ時点から聴き比べられます。上の4本はすべて同じ原音です。会話中の<strong>声の演技</strong>は別に選べます。Standard は元の演技を保ち、Emotion は演技指示が空のときに Irodori に囁きなどを依頼します。</span><span class="en">Switch during playback to keep your place in the same recording. Voice acting is a separate choice for conversations. Standard preserves delivery. Emotion can ask Irodori for a whisper or other performance when instructions are empty.</span> <a href="demo/voices/index.html">Standard / Emotion →</a></div>
+</section>
 <section id="speed"><div class="tag">BENCHMARK</div>
 <h2><span class="ja">声ができるまでの時間</span><span class="en">Time to a finished WAV</span></h2>
 <table><thead><tr><th><span class="ja">使い方</span><span class="en">Use</span></th><th><span class="ja">音声の長さ</span><span class="en">Audio</span></th><th><span class="ja">立体化のみ</span><span class="en">Processing</span></th><th><span class="ja">合成込み</span><span class="en">With TTS</span></th></tr></thead>
 <tbody><tr><td><span class="ja">① 自動</span><span class="en">① Auto</span></td><td>5.52 s</td><td>208 ms</td><td>390 ms</td></tr><tr><td><span class="ja">② 右耳を指定</span><span class="en">② Directed</span></td><td>5.52 s</td><td>154 ms</td><td>304 ms</td></tr><tr><td><span class="ja">① ＋ Emotion</span><span class="en">① + Emotion</span></td><td>5.80 s</td><td>144 ms</td><td>276 ms</td></tr><tr><td><span class="ja">③ 台本4行</span><span class="en">③ Script, 4 lines</span></td><td>9.18 s</td><td>275 ms</td><td>692 ms</td></tr></tbody></table>
 <p><span class="ja">この表は従来のデモ音声での参考値です。会話は「ここだけの話…」の1件、台本は上の4行。台本の演出案だけなら約1.19 ms。合成込みは音声合成の依頼からWAV保存までで、音声認識、AIの返答生成、再生開始までの待ち時間は含みません。</span><span class="en">One spoken line for chat, four for the script above. Planning alone took 1.19 ms. End-to-end synthesis includes writing the WAV, excluding recognition, chat generation and playback.</span></p>
 <p class="note">Ryzen 7 7800X3D　·　Radeon RX 9070 XT　·　Irodori PDD4　·　48 kHz　·　<span class="ja">起動後の7回の中央値。環境により変わります。</span><span class="en">Median of 7 warm runs. Results vary.</span></p></section>
+</details>
 <section class="respond"><h2 class="ja">どの瞬間に、近く感じましたか？</h2><h2 class="en">When did the voice feel close?</h2>
 <p class="ja">ひと言でも歓迎です。GitHub に公開されるため、個人情報や会話、音声は載せないでください。</p>
 <p class="en">GitHub issues are public. Please omit personal data, conversations and audio.</p>
@@ -581,4 +587,16 @@ document.querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{
   status.textContent=en?'Please copy the selected instructions manually.':'自動コピーが使えません。選択中の依頼文を手動でコピーしてください。';
  }
 });
+</script><script>
+function revealDemo(){
+ const target=document.getElementById(location.hash.slice(1) || (new URLSearchParams(location.search).has('scene')?'scenes':''));
+ if(!target)return;
+ const section=target.closest('details.more');
+ if(section){section.open=true;target.scrollIntoView({block:'start'})}
+}
+window.addEventListener('hashchange',revealDemo);
+revealDemo();
+document.querySelectorAll('details.more').forEach(d=>d.addEventListener('toggle',()=>{
+ if(!d.open && d.querySelector('#scenes,#player')){tour.pause();pausePlayers()}
+}));
 </script></body></html>

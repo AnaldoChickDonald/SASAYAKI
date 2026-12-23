@@ -8,10 +8,11 @@ version = re.search(r'^version = "([^"]+)"', (root/"pyproject.toml").read_text()
 dest = root/"dist"/f"SASAYAKI-{version}-Showcase.zip"
 dest.parent.mkdir(exist_ok=True)
 names = ["demo/showcase.mp4", "demo/showcase.jpg", "cover.png", "demo/tour.wav", "guide.svg", "AGENTS.md", "demo/index.html", "demo/source.wav", "demo/front.wav", "demo/back.wav",
-         "index.html", "README.md", "README.en.md", "WINDOWS.md", "WINDOWS.en.md",
+         "index.html", "README.md", "README.en.md", "GUIDE.md", "GUIDE.en.md", "WINDOWS.md", "WINDOWS.en.md",
          "ENGINES.md", "PERFORMANCE.md", "LICENSE", "NOTICES.md", "RELEASE_NOTES.md",
          "demo/voices/index.html", "demo/voices/tracks.js", "demo/voices/README.md",
          "demo/story/lines.json", "demo/story/time.json"]
+names += [f"demo/conversation-{side}.{ext}" for side in ("a", "b") for ext in ("mp4", "jpg")]
 names += ["demo/scenes/scene-data.js", "demo/scenes/lines.json"]
 names += [f"demo/scenes/{key}-{mode}.wav" for key in ("secret","care","sleep","rest","bye")
           for mode in ("dry","chat","script")]
