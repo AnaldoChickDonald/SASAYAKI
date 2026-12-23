@@ -6,9 +6,25 @@ Turn Japanese speech from Irodori or another TTS engine into binaural audio. Dia
 
 **[Compare the original and binaural audio in 35 seconds](https://analdochickdonald.github.io/SASAYAKI/)**　 [A secret](https://analdochickdonald.github.io/SASAYAKI/#conversation-a)　 [Switching ears](https://analdochickdonald.github.io/SASAYAKI/#conversation-b)
 
-## Get started
+## Try Muse calls (experimental)
 
-- **Muse calls (experimental)** — [Set up muse-talk with SASAYAKI](skills/sasayaki-muse-talk/SKILL.md) for Japanese Irodori voices. iPhone listening tests are pending.
+In Japanese [muse-talk](https://github.com/nyosegawa/muse-talk), ask the Irodori voice to come closer or switch ears. **Standard** keeps the acting intact. **Emotion** asks for a whisper at the ear. Calls on iPhone are untested.
+
+[Choose a mode and copy instructions](https://analdochickdonald.github.io/SASAYAKI/#muse-talk) · [Integration guide](skills/sasayaki-muse-talk/SKILL.md)
+
+For the default setup, copy this into Muse.
+
+```text
+Get the latest main from https://github.com/AnaldoChickDonald/SASAYAKI
+and follow skills/sasayaki-muse-talk/SKILL.md to set up Japanese muse-talk
+with SASAYAKI in Standard mode (--mode Standard).
+Keep my voice, persona and memory in my existing space. Ask if the target is unclear.
+For a new space use the bundled sample and keep it private to me.
+Check left/right audio and delivery with Irodori. Send the results and mobile link.
+```
+
+## Set up on your PC
+
 - **Ask an AI** — [Copy setup instructions](https://analdochickdonald.github.io/SASAYAKI/#setup) for an assistant with access to your PC.
 - **Python and HTTP API** — Run the command below in a Python 3.10+ virtual environment, then [connect your app](GUIDE.en.md).
 - **Windows** — [Download the ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip), extract it and launch SASAYAKI.exe. [Windows guide](WINDOWS.en.md)

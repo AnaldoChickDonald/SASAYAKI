@@ -150,6 +150,17 @@ header{padding-bottom:15px}
  .examples-mobile dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:0;padding-bottom:12px;border-bottom:1px solid var(--rule)}
  .examples-mobile dd{margin:0;text-align:right;font-weight:600}
 }
+#muse-talk{margin:28px 0 20px;padding:clamp(18px,4vw,40px);border-radius:24px;background:linear-gradient(120deg,#fce8e7,#fff5ee);scroll-margin-top:12px}
+#muse-talk h2{margin:8px 0 12px}#muse-talk p{color:var(--mute);font-size:15px}
+#muse-talk fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;border:none;margin:18px 0 0;padding:0;min-width:0}
+#muse-talk legend{padding:0 0 7px;font-weight:600}
+#muse-talk label{display:flex;gap:10px;align-items:center;background:white;border:1px solid var(--rule);padding:12px;border-radius:15px;cursor:pointer;font-size:14px}
+#muse-talk input{accent-color:var(--pink);width:18px;height:18px;flex-shrink:0}
+#muse-talk label:has(:checked){border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink)}
+#muse-talk b{display:block;font-size:18px}
+#museCopy{margin-top:18px;font-size:15px}#muse-talk summary{color:var(--pink);cursor:pointer}
+#muse-talk textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--rule);padding:12px;color:var(--ink)}
+#muse-talk #museStatus{margin:10px 0;font-weight:600;color:var(--pink)}
 </style></head>
 <body><main>
 <nav><div class="brand"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
@@ -161,6 +172,7 @@ header{padding-bottom:15px}
 <p class="ja intro">Irodori などで合成した日本語の声に、台詞の流れに合わせて距離と方向をつけます。</p>
 <p class="en intro">Bring Japanese TTS to life with binaural movement guided by dialogue. Works with Irodori and other voice engines.</p>
 <div class="entry"><a class="cta" href="https://github.com/AnaldoChickDonald/SASAYAKI#readme"><span class="ja">GitHub で導入する</span><span class="en">Get started on GitHub</span> ↗</a>
+<a href="#muse-talk"><span class="ja">Muse で通話 ↓</span><span class="en">Muse calls ↓</span></a>
 <a href="#setup"><span class="ja">AIに導入を頼む ↓</span><span class="en">Ask an AI ↓</span></a>
 <a href="#conversations"><span class="ja">会話デモ ↓</span><span class="en">Conversation demos ↓</span></a></div>
 </div>
@@ -185,8 +197,22 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 </div>
 <p class="note"><span class="ja">イヤホン推奨。聞き手は字幕のみ。定位図は実際の処理結果です。Irodoriの合成音声を使用し、囁きの音量を試聴用に調整しました。</span><span class="en">Use headphones. Japanese dialogue with a caption-only listener. The map follows the rendered path. Irodori whisper levels were adjusted for the demo.</span> <a href="NOTICES.md">Credits</a></p>
 </section>
+<section id="muse-talk" aria-labelledby="muse-title">
+<span class="tag">MUSE-TALK　/　BETA</span>
+<h2 id="muse-title"><span class="ja">Muse で ASMR 通話</span><span class="en">Try ASMR calls in Muse</span></h2>
+<p class="ja">「左耳で囁いて」「もう一回」「反対の耳で」。日本語の muse-talk で、Irodori の声が会話に合わせて動きます。iPhone 実機での通話は未検証です。</p>
+<p class="en">Ask for the left ear, repeat or switch sides in Japanese. The Irodori voice follows your conversation in muse-talk. Calls on iPhone are still untested.</p>
+<fieldset><legend><span class="ja">声の演出を選ぶ</span><span class="en">Choose a delivery</span></legend>
+<label><input type="radio" name="museMode" value="Standard" checked><span><b>Standard</b><span class="ja">元の演技を保って立体化（標準）</span><span class="en">Keep the original acting (default)</span></span></label>
+<label><input type="radio" name="museMode" value="Emotion"><span><b>Emotion</b><span class="ja">耳元で囁くよう Irodori に依頼</span><span class="en">Ask Irodori to whisper up close</span></span></label>
+</fieldset>
+<button class="cta" id="museCopy" type="button"><span class="ja">Muse 用の導入文をコピー</span><span class="en">Copy setup for Muse</span></button>
+<p id="museStatus" role="status" aria-live="polite"></p>
+<details id="museDetails"><summary><span class="ja">依頼文の確認・手動コピー</span><span class="en">Review or copy manually</span></summary>
+<textarea id="museText" readonly rows="7" aria-label="Muse 用の依頼文 / Muse instructions"></textarea></details>
+</section>
 <section id="setup" aria-labelledby="setup-title">
-<h2 id="setup-title"><span class="ja">AIに導入を頼む</span><span class="en">Ask your AI to set it up.</span></h2>
+<h2 id="setup-title"><span class="ja">PC に導入する</span><span class="en">Set up on your PC</span></h2>
 <p class="ja">依頼文をコピーして、PCの設定を操作できる Muse や Codex に貼り付けてください。コピーだけでは設定は変わりません。</p>
 <p class="en">Paste the instructions into an agent with access to your PC. Copying does not change your settings.</p>
 <div class="setupActions">
@@ -564,6 +590,29 @@ $('lang').addEventListener('click',describeScene);
 clips.concat(ears).forEach(a=>a.addEventListener('play',()=>{++epoch;if(voice)voice.pause()}));
 changeScene(chapter,mix);
 
+const musePrompts={"ja":"https://github.com/AnaldoChickDonald/SASAYAKI の最新の main を取得し、\nskills/sasayaki-muse-talk/SKILL.md に従って、日本語の muse-talk に\nSASAYAKI を Standard モード（--mode Standard）で導入してください。\n既存なら声・人格・記憶を保って同じスペースを更新し、対象が曖昧なら確認してください。\n新規なら付属サンプルで本人限定のスペースを作成してください。\nIrodori で左右の定位と演技を確認し、スマホで開けるリンクと確認結果を教えてください。","en":"Get the latest main from https://github.com/AnaldoChickDonald/SASAYAKI\nand follow skills/sasayaki-muse-talk/SKILL.md to set up Japanese muse-talk\nwith SASAYAKI in Standard mode (--mode Standard).\nKeep my voice, persona and memory in my existing space. Ask if the target is unclear.\nFor a new space use the bundled sample and keep it private to me.\nCheck left/right audio and delivery with Irodori. Send the results and mobile link."};
+let museVersion=0;
+function updateMuse(){
+ ++museVersion;
+ const mode=document.querySelector('input[name="museMode"]:checked').value;
+ $('museText').value=musePrompts[en?'en':'ja'].replaceAll('Standard',mode);
+ $('museStatus').textContent=en?'Paste the instructions into Muse.':'コピーした依頼文を Muse のチャットに貼り付けてください。';
+}
+document.querySelectorAll('input[name="museMode"]').forEach(el=>el.onchange=updateMuse);
+$('lang').addEventListener('click',updateMuse);
+updateMuse();
+$('museCopy').onclick=async()=>{
+ updateMuse();
+ const id=museVersion, field=$('museText'), status=$('museStatus');
+ try{
+  await navigator.clipboard.writeText(field.value);
+  if(id===museVersion)status.textContent=en?'Copied. Paste into Muse.':'コピーしました。Muse に貼り付けてください。';
+ }catch{
+  if(id!==museVersion)return;
+  $('museDetails').open=true;field.focus();field.select();
+  status.textContent=en?'Copy the selected instructions manually.':'選択中の依頼文を手動でコピーしてください。';
+ }
+};
 const setupPrompt = (task) => {
  const target=$('targetMode').value;
  const lead='https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/AGENTS.md\n';
