@@ -161,6 +161,11 @@ header{padding-bottom:15px}
 #museCopy{margin-top:18px;font-size:15px}#muse-talk summary{color:var(--pink);cursor:pointer}
 #muse-talk textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--rule);padding:12px;color:var(--ink)}
 #muse-talk #museStatus{margin:10px 0;font-weight:600;color:var(--pink)}
+#stereo-check{border-top:1px solid var(--rule);padding-top:12px;margin-bottom:10px}
+.channel-buttons{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.channel-buttons button{border:1px solid var(--pink);border-radius:30px;padding:9px 21px;color:var(--pink);min-height:44px}
+.channel-buttons .sounding{background:var(--pink);color:white}
+#channel-result{display:block;min-height:1.8em;color:var(--pink)}
 </style></head>
 <body><main>
 <nav><div class="brand"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
@@ -181,6 +186,18 @@ header{padding-bottom:15px}
 <video id="showcase" controls playsinline preload="none" poster="demo/showcase.jpg" src="demo/showcase.mp4" aria-label="原音と立体音声の比較 / Mono and binaural comparison"></video>
 <div class="cuts"><button data-at="1.5"><span class="ja">囁き</span><span class="en">Whisper</span></button><button data-at="7.5"><span class="ja">耳かき</span><span class="en">Ear care</span></button><button data-at="21.5"><span class="ja">添い寝</span><span class="en">Bedtime</span></button></div>
 </div></header>
+<details class="about" id="stereo-check">
+<summary><span class="ja">左右の音をチェックする</span><span class="en">Check left and right audio</span></summary>
+<p class="ja">音量を下げ、イヤホンを両耳に着けてください。押した側だけに短いチャイムが聞こえれば、このページでは左右が分かれています。</p>
+<p class="en">Start at low volume with both earbuds in. A short chime should play only on the selected side.</p>
+<div class="channel-buttons">
+<button type="button" data-ear-check="0"><span class="ja">左耳で聴く</span><span class="en">Play left</span></button>
+<button type="button" data-ear-check="1"><span class="ja">右耳で聴く</span><span class="en">Play right</span></button>
+</div>
+<span id="channel-result" role="status"></span>
+<p class="ja">両耳から同じ音が聞こえたら、端末のモノラル再生設定を確認してください。通話中だけ中央に寄る場合は、文字入力時と聴き比べてください。このテストはマイクを使いません。</p>
+<p class="en">If both sides sound the same, check your device’s mono setting. If this happens only on calls, compare with text input. This check does not use the microphone.</p>
+</details>
 <details class="about"><summary><span class="ja">35秒の動画で使った演出とクレジット</span><span class="en">How the video was made · Credits</span></summary>
 <p class="ja">冒頭は同じ囁きの原音と左耳に固定した密着音を比較。耳かきと添い寝は台本から移動を決め、最後の一言に囁きタグを付けました。比較用に音量をそろえ、編集時に「内緒だよ」を原音・密着ともに2.5 dB、最後の「このまま眠ろうね」を1.8 dB上げています。</p>
 <p class="en">The opening compares mono with a fixed left ear. Dialogue guides the next two scenes, with a whisper tag on the last line. Editing included loudness matching, +2.5 dB on the same phrase in both opening takes and +1.8 dB on the last line.</p>
@@ -221,6 +238,12 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 <article><h3>Emotion</h3><p class="ja">位置と距離に加え、演技指示が空のとき、対応する音声合成に囁きや感情表現を依頼。</p><p class="en">Also suggest whispering and emotion when the engine accepts instructions and none were supplied.</p>
 <button class="cta" data-task="Emotion"><span class="ja">Emotion の導入文をコピー</span><span class="en">Copy Emotion setup</span></button></article>
 </div>
+<details id="live-tags">
+<summary><span class="ja">Standard で囁きタグを使う（GitHub main 版）</span><span class="en">Whisper tags in Standard (GitHub main)</span></summary>
+<p class="ja">例として <code>[whispering]おはよう。</code> のような台詞では、演技指示を保ったまま耳元に近づきます。同じ発話にキスの指定があるときは、タグによる移動を控えます。</p>
+<p class="ja">配布済みの v0.13.4 Beta には含まれません。PC では <a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/GUIDE.md#通話で演技タグを使う">main 版の導入手順</a>をご覧ください。Muse では最新の連携スキルを再適用してください。</p>
+<p class="en">Standard follows existing whisper cues such as <code>[whispering]おはよう。</code> without changing the acting. A kiss cue in the same phrase suppresses that move. Use the <a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/GUIDE.en.md">main branch</a> or reinstall the latest Muse integration. The v0.13.4 downloads predate this feature.</p>
+</details>
 <p class="ja">導入後の依頼文をコピー</p><div class="ops"><button data-task="check"><span class="ja">動作診断</span><span class="en">Check setup</span></button>
 <button data-task="switch"><span class="ja">モード変更</span><span class="en">Switch mode</span></button>
 <select id="targetMode" aria-label="変更先 / Target mode"><option>Emotion</option><option>Standard</option></select>
@@ -575,6 +598,7 @@ function changeScene(key,mode,begin=false){
   const a=new Audio('demo/scenes/'+file+'.wav?v=0132');
   a.volume=sceneGains[key+'-'+(probe?'dry':mode)];
   a.onended=a.onpause=a.onseeked=()=>{if(voice===a)drawScene()};
+  a.addEventListener("play",stopChannelCheck);
   bank.set(file,a);
  }
  voice=bank.get(file);voice.currentTime=t;
@@ -588,8 +612,51 @@ $('sceneSeek').oninput=e=>{voice.currentTime=Number(e.target.value);drawScene()}
 $('highlight').onclick=()=>{voice.currentTime=highlights[chapter];startScene()};
 $('lang').addEventListener('click',describeScene);
 clips.concat(ears).forEach(a=>a.addEventListener('play',()=>{++epoch;if(voice)voice.pause()}));
+const stopChannelCheck=initChannelCheck();
 changeScene(chapter,mix);
 
+// A quiet, single-channel chime bypasses the spatial renderer for a routing check.
+function initChannelCheck(){
+ const panel=$('stereo-check'), result=$('channel-result');
+ let context, source, serial=0;
+ function silence(){
+  ++serial;
+  if(source){source.onended=null;source.stop();source.disconnect();source=null}
+  result.textContent='';
+  panel.querySelectorAll('button').forEach(b=>b.classList.remove('sounding'));
+ }
+ panel.addEventListener('toggle',()=>{if(!panel.open)silence()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
+ for(const media of [movie,tour,...conversations,...clips,...ears]){
+  media.addEventListener('play',silence);
+ }
+ panel.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  silence();
+  const id=serial, ear=Number(b.dataset.earCheck);
+  stopConversation();movie.pause();tour.pause();pausePlayers();
+  try{
+   context ||= new (window.AudioContext||window.webkitAudioContext)();
+   await context.resume();
+   if(id!==serial||!panel.open)return;
+   const sr=context.sampleRate, sound=context.createBuffer(2,Math.round(.72*sr),sr);
+   const channel=sound.getChannelData(ear);
+   for(let i=0;i<channel.length;i++){
+    const t=i/sr, phase=2*Math.PI*523.25*t;
+    const envelope=Math.min(1,t/.025,(.72-t)/.1)*Math.exp(-3*t);
+    channel[i]=.095*envelope*(Math.sin(phase)+.23*Math.sin(1.5*phase));
+   }
+   source=context.createBufferSource();
+   source.buffer=sound;source.connect(context.destination);
+   source.onended=()=>{if(id===serial)silence()};
+   source.start();
+   b.classList.add('sounding');
+   result.textContent=en?(ear?'Playing right':'Playing left'):(ear?'右を再生中':'左を再生中');
+  }catch{
+   if(id===serial){silence();result.textContent=en?'Unable to play the test sound.':'確認音を再生できませんでした。'}
+  }
+ });
+ return silence;
+}
 const musePrompts={"ja":"https://github.com/AnaldoChickDonald/SASAYAKI の最新の main を取得し、\nskills/sasayaki-muse-talk/SKILL.md に従って、日本語の muse-talk に\nSASAYAKI を Standard モード（--mode Standard）で導入してください。\n既存なら声・人格・記憶を保って同じスペースを更新し、対象が曖昧なら確認してください。\n新規なら付属サンプルで本人限定のスペースを作成してください。\nIrodori で左右の定位と演技を確認し、スマホで開けるリンクと確認結果を教えてください。","en":"Get the latest main from https://github.com/AnaldoChickDonald/SASAYAKI\nand follow skills/sasayaki-muse-talk/SKILL.md to set up Japanese muse-talk\nwith SASAYAKI in Standard mode (--mode Standard).\nKeep my voice, persona and memory in my existing space. Ask if the target is unclear.\nFor a new space use the bundled sample and keep it private to me.\nCheck left/right audio and delivery with Irodori. Send the results and mobile link."};
 let museVersion=0;
 function updateMuse(){
@@ -654,6 +721,7 @@ document.querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{
 function revealDemo(){
  const target=document.getElementById(location.hash.slice(1) || (new URLSearchParams(location.search).has('scene')?'scenes':''));
  if(!target)return;
+ if(target.id==='stereo-check'||target.id==='live-tags')target.open=true;
  const section=target.closest('details.more');
  if(section){section.open=true;target.scrollIntoView({block:'start'})}
 }

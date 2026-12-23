@@ -62,3 +62,34 @@ class InterruptTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await call.say(epoch, "うん", synth, done, request="右耳へ"))
         self.assertTrue(-90 < call.scene.last_path["points"][0][0] < 0)
         self.assertEqual(call.scene.position, 'right-ear')
+
+    async def test_cancelled_or_failed_playback_flushes_only_current_audio(self):
+        stops = []
+        call = InterruptibleCall(lambda: stops.append(True))
+        async def synth(text):
+            return np.zeros(48000, dtype='f'), 48000
+        async def hanging(audio, rate):
+            started.set()
+            await asyncio.Event().wait()
+        async def broken(audio, rate):
+            raise OSError("device closed")
+
+        for stale in (False, True):
+            started = asyncio.Event()
+            epoch = call.speech_started()
+            task = asyncio.create_task(call.say(epoch, "はい", synth, hanging, request="左耳へ"))
+            await asyncio.wait_for(started.wait(), 3)
+            if stale:
+                call.speech_started(played_frames=0)
+            before = len(stops)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertEqual(len(stops)-before, 0 if stale else 1)
+            self.assertEqual(call.scene.position, "front")
+
+        epoch = call.speech_started()
+        before = len(stops)
+        with self.assertRaises(OSError):
+            await call.say(epoch, "はい", synth, broken)
+        self.assertEqual(len(stops), before + 1)

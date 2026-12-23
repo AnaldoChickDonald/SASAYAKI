@@ -20,6 +20,10 @@ Extract the full source or showcase ZIP and open **index.html** in a browser. We
 | 2. Directed chat | Add a listener utterance or a direction such as `"sasayaki_request": "右耳に来て"` | One request moves the voice to the right ear and the position persists in that session. |
 | 3. Script | An entire script, optionally with acting cues or existing recordings | The speaker moves closer to the left during a pause in line two and returns to center on the last line. No LLM required. |
 
+The main branch reads existing whisper tags such as `[whispering]おはよう。` or `<whisper>おはよう。</whisper>` and explicit whisper instructions for spatial motion in Standard. It forwards the original text and instructions. Use tags supported by your speech engine. For mixed kiss and whisper cues, the automatic move is suppressed for the whole utterance. Split the lines to place them separately. Audio alone cannot identify a kiss. Explicit positioning takes priority.
+
+This feature is newer than the v0.13.4 Beta downloads. In a fresh virtual environment run `python -m pip install .` from the root of the main checkout. For Muse, reinstall the integration from the full main checkout.
+
 For chat, Standard keeps the original delivery. Emotion can supply acting instructions to Irodori if none are provided. The script renderer uses the supplied performance. Tags like `<whisper>` can guide placement. The spatial filters alone cannot turn speech into a whisper.
 
 ### Local benchmark

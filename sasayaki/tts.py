@@ -30,21 +30,27 @@ def binaural_tts(synthesize, *, scene=None, acting=False, cleanup="normal"):
         validate(sasayaki_listener, sasayaki_turn)
         validate_gesture(sasayaki_gesture)
         applied = ""
-        if acting and not kwargs.get("instructions"):
+        existing = kwargs.get("instructions", "")
+        positional = {}
+        if args and "instructions" not in kwargs:
+            try:
+                positional = signature(synthesize).bind_partial(text, *args).arguments
+                existing = positional.get("instructions", "")
+            except (TypeError, ValueError):
+                pass  # Some native callables have no inspectable signature.
+        if acting and not existing and "instructions" not in positional:
             instruction = scene.delivery(text, request=request, gesture=sasayaki_gesture,
                                          listener=sasayaki_listener, turn=sasayaki_turn)
             if instruction:
-                bound = signature(synthesize).bind_partial(text, *args) if args else None
-                if bound is None or "instructions" not in bound.arguments:
-                    applied = kwargs["instructions"] = instruction
+                applied = kwargs["instructions"] = instruction
         result = synthesize(text, *args, **kwargs)
         return render_result(result, scene, text, request, sasayaki_gesture, applied, cleanup,
-                             listener=sasayaki_listener, turn=sasayaki_turn)
+                             listener=sasayaki_listener, turn=sasayaki_turn, instructions=existing)
 
     return speak
 
 
-def render_result(result, scene, text, request, sasayaki_gesture, applied, cleanup="normal", *, listener="", turn=""):
+def render_result(result, scene, text, request, sasayaki_gesture, applied, cleanup="normal", *, listener="", turn="", instructions=""):
     wav = isinstance(result, (bytes, bytearray))
     if wav:
         with sf.SoundFile(BytesIO(result)) as src:
@@ -57,7 +63,8 @@ def render_result(result, scene, text, request, sasayaki_gesture, applied, clean
         if audio.dtype == np.int16:
             audio = audio.astype("float32") / 32768
     y = scene.render(audio, rate, request=request, reply=text, commit=False,
-                     gesture=sasayaki_gesture, delivery=applied, comfort=True, listener=listener, turn=turn)
+                     gesture=sasayaki_gesture, delivery=applied, comfort=True, listener=listener, turn=turn,
+                     instructions=instructions)
     quality = finish(y, applied, cleanup)
     if wav:
         out = BytesIO()

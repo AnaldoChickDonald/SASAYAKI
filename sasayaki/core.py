@@ -16,6 +16,7 @@ from .timing import quiet_onset
 from .gesture import (_APPROACH, _EAR, _wants_whisper, follow_up, next_tone, MOTIONS, blocks_gesture, gesture_for, hold_position, is_secret,
                       motion_name, spatial_instruction, validate_gesture, whisper_preference)
 from .position import placement, travel_route
+from .live_tags import motion_hint
 
 # Azimuth clockwise from the listener, proximity, room contribution.
 POSES = {
@@ -293,7 +294,7 @@ class Scene:
             return "still"
         return kind
 
-    def _plan(self, request, reply, to, gesture, duration, kind="", listener=""):
+    def _plan(self, request, reply, to, gesture, duration, kind="", listener="", *, tagged=False):
         target = self.resolve(request) if to is None else to
         still = hold_position(request, self._still)
         hint = validate_gesture(gesture)
@@ -321,6 +322,8 @@ class Scene:
         elif declined and (not free or "ないで" in request):
             # A stop/hold must not fall through to the named close position.
             return target, still, "", self.position, visiting, "held-"+situation
+        elif tagged and free and not declined and self.position == "near" and duration >= .45:
+            return target, still, "secret", self._ear_side + "-ear", True, ""
         elif (self.adaptive and free and hint == "auto" and duration >= .45
               and (visiting or self.position == "front") and kind not in ("topic", "skip")
               and not blocks_gesture(request) and reply
@@ -374,7 +377,8 @@ class Scene:
         return primary
 
     def render(self, samples, rate=RATE, *, request="", reply="", to=None, via=None,
-               seconds=None, commit=True, gesture="auto", delivery="", comfort=False, listener="", turn=""):
+               seconds=None, commit=True, gesture="auto", delivery="", comfort=False, listener="", turn="",
+               instructions=""):
         """Use commit=False to preview. Call commit() after successful playback."""
         route = via or travel_route(request) or "front"
         self._pending = None
@@ -382,12 +386,29 @@ class Scene:
             raise ValueError("Supported input rates: 8000–192000 Hz")
         kind = self._interpret(request, reply, listener, turn, gesture)
         request = self._ear_request(request, listener, kind)
-        plan = self._plan(request, reply, to, gesture, len(samples) / rate, kind, listener)
         automatic = gesture == "auto"
+        # Existing voice directions affect placement only. Never use them as
+        # generated delivery instructions or alter the original synthesis.
+        tagged = False
+        if automatic and to is None and self.gestures and self.motion != "off":
+            hint = motion_hint(reply, instructions, request=request, listener=listener)
+            if hint == "secret":
+                # A spoken lead-in like それじゃ、 can look like a topic change.
+                # Explicit delivery overrides that inference, never a listener pivot.
+                if kind == "topic":
+                    kind = self._interpret(request, "", listener, turn, gesture)
+                if (kind in ("topic", "skip", "still", "part", "pending")
+                        or not self._allow_whisper or not reply.strip()):
+                    hint = "still"
+                else:
+                    tagged = True
+            if hint != "auto":
+                gesture = hint
+        plan = self._plan(request, reply, to, gesture, len(samples) / rate, kind, listener, tagged=tagged)
         target, still, gesture, destination, visiting, situation = plan
         profile = MOTIONS[self.motion]
         arrival = None
-        if (seconds is None and delivery == _APPROACH and destination.endswith("-ear")
+        if (seconds is None and (delivery == _APPROACH or tagged) and destination.endswith("-ear")
                 and destination != self.position):
             arrival = quiet_onset(samples, rate)
             seconds = arrival
@@ -420,7 +441,7 @@ class Scene:
             scene = situations.recognize(reply)
         if not scene and not destination.endswith("-ear") and previous is None:
             scene = "natural"
-        whispered = (_wants_whisper(request) or situations.whispered(reply)
+        whispered = (tagged or _wants_whisper(request) or situations.whispered(reply)
                      or (delivery == _EAR and not scene and previous != "standard"))
         if scene.removeprefix("held-") in situations.CLOSE_POSES:
             scene = "bed"

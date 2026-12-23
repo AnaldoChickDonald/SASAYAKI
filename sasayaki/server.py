@@ -256,7 +256,8 @@ class Handler(BaseHTTPRequestHandler):
             if playback_id:
                 base, scene = scene, copy(scene)
             instruction = ""
-            result = "caller" if payload.get("instructions") else ("neutral" if acting else "standard")
+            existing = payload.get("instructions", "")
+            result = "caller" if existing else ("neutral" if acting else "standard")
             scene.tuning = tuning
             scene.ear_settings = ears
             scene.motion = motion
@@ -282,7 +283,7 @@ class Handler(BaseHTTPRequestHandler):
             ready = perf_counter()
             try:
                 out = render_result(data, scene, text, request, gesture, instruction, cleanup,
-                                    listener=listener, turn=turn)
+                                    listener=listener, turn=turn, instructions=existing)
             except (ValueError, RuntimeError, OSError, EOFError):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
             if playback_id:

@@ -7,7 +7,7 @@ description: Museの日本語版muse-talkにSASAYAKIを導入し、Irodori音声
 
 Museのスペースを作成できるエージェント向け。作業場所はMuseのLinux VM。PCの常駐サーバー、公開トンネル、APIキーは不要。日本語のirodori-cpuが対象。声のモデル、人物設定、記憶はどちらのモードでも維持する。
 
-- **Standard（初期設定）** は元の演技指示で合成した声に距離と動きを付ける。
+- **Standard（初期設定）** は元の演技指示で合成した声に距離と動きを付ける。既存の囁きタグや styleByEmotion の囁き指定を位置の手掛かりにする。キスを含む発話ではタグによる接近を控える。
 - **Emotion（希望時）** は合成前に耳元への移動を予測し、Irodoriの演技指示に囁きを加える。「眠そうに」など元の指定があれば併記する。一息の台詞は冒頭から、区切りのある長めの台詞は近づくにつれて囁くよう促す。正面に戻れば耳元の指示を外す。実際の声色や変化のタイミングは声と台詞によって異なる。
 
 ## Museに送る依頼文
@@ -36,7 +36,7 @@ git -C "$HOME/muse-talk" log -1 --format=%H
 ```
 
 2. 新規では上流の手順に沿って日本語のスペースを構築する。サンプルなら付属の顔と voice.gguf を使う。irodori-tts-v5-mf と fast-24k を準備し、予備のchibi-ttsも残す。スペースはMuseの作成ツールで用意する。テンプレートだけでは動かない。次の組み込みを、テンプレートをコピーした後、最終ビルドの前に実行する。既存ならコピーを省略し、まず現状を確認する。
-3. Python 3.10以上と pip または uv が必要。下の S は実際のスペースの絶対パスに置き換え、K は**このスキルを取得した場所**に合わせる。character.json の install.spaceDir と install.repoDir を照合する。操作対象はスペースの server/src/talk.ts のみ。VM内の専用ディレクトリに依存ライブラリ、変更前のファイル、スペース専用の音声スクリプトを置く。共有のmuse-talk本体は書き換えない。
+3. 最新の main 一式を使う。スキルと同じリポジトリの `sasayaki/live_tags.py` が必要。Python 3.10以上と pip または uv が必要。下の S は実際のスペースの絶対パスに置き換え、K は**このスキルを取得した場所**に合わせる。character.json の install.spaceDir と install.repoDir を照合する。操作対象はスペースの server/src/talk.ts のみ。VM内の専用ディレクトリに依存ライブラリ、変更前のファイル、スペース専用の音声スクリプトを置く。共有のmuse-talk本体は書き換えない。
 
 ```sh
 K="$HOME/SASAYAKI/skills/sasayaki-muse-talk"

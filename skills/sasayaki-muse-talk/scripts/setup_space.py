@@ -189,6 +189,10 @@ def main():
             "Check install.spaceDir.")
     repo = Path(config["install"]["repoDir"]).resolve(strict=True)
     require(not BASE.resolve().is_relative_to(space), "Runtime must be outside the space.")
+    # The pinned audio wheel predates live tag handling. Share the same
+    # parser as the main checkout without editing the installed package.
+    tags = HERE.parents[2]/"sasayaki/live_tags.py"
+    require(tags.is_file(), "Get the full SASAYAKI main checkout, including sasayaki/live_tags.py.")
     speaker = make_speaker(repo)
     baseline = original.read_bytes() if original.exists() else current
     require(installed or baseline==current, "Space changed after backup. Check manually.")
@@ -206,6 +210,7 @@ def main():
     saved["character"] = args.character or saved.get("character", "Natural")
     saved["mode"] = args.mode or saved.get("mode", "Standard")
     atomic(settings, json.dumps(saved).encode())
+    atomic(runtime/"live_tags.py", tags.read_bytes())
     atomic(runtime/"spatial.py", (HERE/"spatial.py").read_bytes())
     atomic(runtime/"speak-reply.py", speaker)
     atomic(stamp, digest(patched).encode())

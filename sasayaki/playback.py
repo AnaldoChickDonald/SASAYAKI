@@ -48,7 +48,18 @@ class InterruptibleCall:
                 return False
             # Start playback immediately, before the first await in play().
             self._playing = candidate
-            finished = await play(stereo, RATE)
+            try:
+                finished = await play(stereo, RATE)
+            except (asyncio.CancelledError, Exception):
+                # A previous turn can finish unwinding after the next one starts.
+                if self._playing is candidate:
+                    self._playing = None
+                    try:
+                        self._stop()
+                    except Exception as error:
+                        asyncio.get_running_loop().call_exception_handler({
+                            "message": "Failed to flush interrupted audio", "exception": error})
+                raise
             if not finished or epoch != self._epoch:
                 return False
             self.scene = candidate

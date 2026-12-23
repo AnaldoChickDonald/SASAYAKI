@@ -4,6 +4,18 @@
 
 ## Python ライブラリと API で始める
 
+### 通話で演技タグを使う
+
+**GitHub の main 版の機能です。** 配布済みの v0.13.4 Beta の wheel と Windows 版には含まれません。PC で試すには、main のソース一式を取得し、新しい仮想環境で `pyproject.toml` のあるフォルダーから `python -m pip install .` を実行します。下の Beta 版のインストールは省略してください。Muse は最新の main から[専用スキル](skills/sasayaki-muse-talk/SKILL.md)を再適用します。
+
+Standard でも `[whispering]おはよう。` や `<whisper>おはよう。</whisper>`、`【囁き】おはよう。` を手掛かりに耳元へ寄ります。API や Python の `instructions` に明示した囁きにも対応します。途中から小声になる場合は音声の間と音量の変化を使って到着を合わせます。演技指示や台詞はそのまま音声合成エンジンに渡します。対応する書式をお使いください。
+
+- 同じ発話の中にキスの指定や「ちゅっ」があるときは、囁きタグによる移動を控えます。正面なら正面、耳元なら同じ耳を保ちます。キスと囁きで位置を分けたいときは別の発話にします。
+- `[soft]` だけでは耳元に移動しません。短い相づち（0.45秒未満）、引用や拒否、移動オフではタグによる接近を控えます。位置を明示したときはその指示が優先です。
+- 音だけからキスを識別する機能はありません。台詞にも演技指示にも手掛かりがない場合は区別できません。動かしたくない場合は `sasayaki_gesture="still"` を指定できます。
+
+### 配布版の導入
+
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
@@ -51,7 +63,7 @@ sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086 --mode Standard
 
 [割り込み対応例](examples/barge_in.py)のように、会話ごとに `from sasayaki import InterruptibleCall` で読み込んだ `InterruptibleCall(stop_and_flush)` を1つ使います。発話開始時に、再生中の文で実際に聞こえた48 kHzのフレーム数を取得し、同じ asyncio ループで `epoch = call.speech_started(played_frames=n)` を呼びます。未再生分を含む書き込み数や左右を足したサンプル数は使いません。数が分からないときは引数を省略すると直前に確定した位置を保ちます。
 
-`stop_and_flush` は再生とキューを止める同期関数です。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
+`stop_and_flush` は再生とキューを止める同期関数です。再生中にタスクがキャンセルされた場合や再生処理が例外を返した場合にも、該当する再生がまだ有効なら呼ばれます。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
 
 #### HTTP 中継で再生位置を引き継ぐ（任意）
 

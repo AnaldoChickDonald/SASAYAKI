@@ -86,6 +86,24 @@ class ProxyTests(unittest.TestCase):
         self.assertEqual(ack(begin(), played_frames=0), 200)
         self.assertEqual(self.proxy.sessions["voice"].position, "left-ear")
 
+    def test_standard_tracks_user_tags_without_touching_the_payload(self):
+        for text, style, ear in [
+            ("[whispering]おはよう。", "眠そうに", "left-ear"),
+            ("おはよう。", "whisper", "left-ear"),
+            ("[whispering]ちゅっ。", "少し照れて", "front"),
+            ("[whispering]おはよう。[kiss]", None, "front"),
+            ("おはよう。", "whispered kiss", "front"),
+        ]:
+            self.proxy.sessions.clear()
+            data = dict(input=text, voice="sample", response_format="wav")
+            if style:
+                data["instructions"] = style
+            code, _, wav = self.call(data)
+            self.assertEqual(code, 200)
+            self.assertEqual(self.backend.payload, data)
+            self.assertEqual(self.proxy.sessions["default"].position, ear)
+            self.assertEqual(sf.info(BytesIO(wav)).channels, 2)
+
     def test_url_only(self):
         self.assertEqual(self.call(path="/health")[0], 200)
         self.assertEqual(json.loads(self.call(path="/v1/models")[2]), {"data": []})
