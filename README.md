@@ -2,17 +2,40 @@
 
 **「囁いて」で、声が耳元へ。**　[English](README.en.md)
 
-Irodori などで合成した日本語の声に、会話や台本に合わせて左右の動きと距離感をつけます。音響処理は PC の CPU で動き、LLM は不要です。
+音声合成エンジンで作った日本語の声に、会話や台本の流れに合わせて左右の動きと距離感をつけます。音響処理は CPU で動き、LLM は不要です。
 
 **[🎧 原音と聴き比べる（35秒）](https://analdochickdonald.github.io/SASAYAKI/)**　 [内緒話を聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-a)　 [左右の切り替えを聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-b)
 
-## Muse で ASMR 通話を試す（試験版）
+## PCで使う
 
-「左耳で囁いて」「もう一回」「反対の耳で」。日本語の [muse-talk](https://github.com/nyosegawa/muse-talk) で Irodori の声が会話に合わせて動きます。**Standard** は元の演技を維持し、**Emotion** は耳元で囁くように指示します。iPhone 実機での通話は未検証です。
+会話アプリの音声合成エンジンと連携して、返答を自動でバイノーラル化できます。手元の WAV ファイルにも声の動きや距離感を加えられます。
 
-[モードを選んで導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)　 [連携手順](skills/sasayaki-muse-talk/SKILL.md)
+**[PC用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)** して、PC を操作できる AI アシスタント に貼り付けてください。
 
-標準設定なら、下の文をコピーして Muse に貼り付けてください。
+<details>
+<summary>自分で導入する（Python・API ／ Windows）</summary>
+
+- **Python・API**　Python 3.10 以上の仮想環境で下のコマンドを実行し、[接続手順](GUIDE.md)に進みます。
+- **Windows**　[ZIP をダウンロード](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip)して展開し、SASAYAKI.exe を起動します。[起動手順](WINDOWS.md)
+
+```sh
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
+```
+
+音声合成には別途エンジンが必要です。既存の WAV だけでも変換できます。
+
+</details>
+
+## スマホで使う
+
+**ASMR 通話（試験版）**　「左耳で囁いて」「もう一回」「反対の耳で」。会話に合わせて声が耳元に近づいたり、左右に移動したりします。自分の PC を起動しておく必要はありません。
+
+**[スマホ用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** して、Muse のチャットに貼り付けてください。元の演技を保つなら **Standard**（標準）、耳元で囁くように演技も変えたいなら **Emotion** を選べます。
+
+<details>
+<summary>ここで Standard の導入文をコピーする</summary>
+
+日本語の [muse-talk](https://github.com/nyosegawa/muse-talk) を使います。
 
 ```text
 https://github.com/AnaldoChickDonald/SASAYAKI の最新の main を取得し、
@@ -23,17 +46,11 @@ SASAYAKI を Standard モード（--mode Standard）で導入してください�
 Irodori で左右の定位と演技を確認し、スマホで開けるリンクと確認結果を教えてください。
 ```
 
-## PC で使う
+</details>
 
-- **AI に頼む**　[導入指示をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)して、PC を操作できる Muse や Codex に貼り付けます。
-- **Python・API**　Python 3.10 以上の仮想環境で下のコマンドを実行し、[接続手順](GUIDE.md)に進みます。
-- **Windows**　[ZIP をダウンロード](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip)して展開し、SASAYAKI.exe を起動します。[起動手順](WINDOWS.md)
+iPhone 実機での通話は未検証です。 [連携手順と確認方法](skills/sasayaki-muse-talk/SKILL.md)
 
-```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
-```
-
-音声合成エンジンは別途必要です。手元の WAV ファイルだけでも変換できます。
+---
 
 [設定の組み合わせ例](https://analdochickdonald.github.io/SASAYAKI/#settings)　 [利用ガイド](GUIDE.md)　 [対応エンジン](ENGINES.md)　 [最新版](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.4-beta)　 [フィードバック](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
 
