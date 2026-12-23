@@ -19,8 +19,28 @@ _DIRECTION = re.compile(
     r"(?P<action>(?:(?:来て|きて)、?(?:そっと|優しく)?)?" + _VOICE + "|" + _NEAR + "|" + _TRAVEL
     + r"|変えて|して|お願い(?:します)?)" + _ASK + "$")
 _WHISPER_REQUEST = re.compile(
-    r"(?:(?:ねえ|じゃあ|今度は|次は|もう一度|もう一回|ちょっと|少し|そっと|優しく|やさしく|小さく|ゆっくり|もっと)、?)*"
-    r"(?:囁いて|ささやいて|囁き声で話して|ささやき声で話して)" + _ASK + "$")
+    r"(?:(?:ねえ|じゃあ|今度は|次は|もう一度|もう一回|ちょっと|少し|そっと|優しく|やさしく|小さく|ゆっくり|もっと|"
+    r"小さ(?:な|い)声で|小声で|ひそひそ(?:声)?で|静かに|こっそり)、?)*"
+    r"(?:(?P<side>左|右|反対)(?:の)?(?:お?耳(?:元|もと)?)?(?:で|から|に)、?)?"
+    r"(?:(?:そっと|優しく|小さな声で|小声で|もう一回)、?)*"
+    r"(?:耳(?:元|もと)で、?)?"
+    r"(?:(?:(?:「[^「」『』]{1,32}」|『[^「」『』]{1,32}』)(?:って|と)|[^。！？!?、。「」『』]{1,24}って)"
+    r"、?(?:そっと|優しく|やさしく|小声で|小さな声で)?、?)?"
+    r"(?:(?:囁|ささや)いて|(?:(?:囁|ささや)(?:き声で|くように)|ひそひそ声で)(?:話して|言って|喋って))"
+    + _ASK + r"(?:んだけど|んですが)?$")
+
+
+def _whisper_placement(body):
+    # Only a complete request. Quoted content must be followed by an actual
+    # whisper command and cannot supply a placement instruction itself.
+    if len(body) > 100 or re.search(r"そのまま|正面|真ん中|離れ|動か|ないで|やめ|待って|嫌|普通の声|近づか|言われ|聞いた|禁止|止め|やだ|ほしくな", body):
+        return None
+    match = _WHISPER_REQUEST.fullmatch(body)
+    if match:
+        side = match["side"]
+        return Move("ear", "opposite" if side == "反対" else side or "")
+
+
 _EAR = re.compile(r"(?:(?:お?耳(?:元|もと)で|近くで)(?:そっと|優しく)?(?:囁いて|ささやいて)|"
                   r"耳(?:元|もと)(?:で" + _VOICE + r"|(?:に|へ)?(?:戻って|戻して|来て|きて))|息[もを]?吹きかけて)" + _ASK + "$")
 # A particle or an explicit change cue distinguishes a request from a fragment
@@ -124,9 +144,11 @@ def _direct_wording(clause):
 
 
 def placement(text):
-    if _STOP.search(text):
-        return
     body = re.sub(r"\s+", "", text).rstrip("ー〜～っ。！？!?…、")
+    if _STOP.search(text):
+        if "「" in body or "『" in body:
+            return _whisper_placement(body)
+        return
     body = re.sub(r"(?<=耳)で内緒話を?して|(?<=耳元)で内緒話を?して", "で囁いて", body)
     parts = re.split(r"[。！？!?]+", body)
     last = parts[-1]
@@ -180,7 +202,9 @@ def placement(text):
     care = re.fullmatch(r"(?:(左|右)の?)?耳(?:かき|掃除)(?:を)?して" + _ASK, body)
     if care:
         return Move("ear", care[1] or "")
-    if _EAR.search(last) or _WHISPER_REQUEST.fullmatch(body):
+    if whisper := _whisper_placement(body):
+        return whisper
+    if _EAR.search(last):
         return Move("ear")
     relative = re.search(r"(?:もっと|もう少し|もうちょっと|あと少し)(近く|遠く)(?:で|に|へ)?(?:お願い)?$", last)
     if relative:

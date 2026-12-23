@@ -8,7 +8,7 @@ from random import choice
 import numpy as np
 import soxr
 
-from .character import FADE, PROFILES, character_cue, character_name, continues
+from .character import disclosure, FADE, PROFILES, character_cue, character_name, continues
 from . import dialogue, ear, movement, situations
 from .tuning import Tuning
 from .dsp import RATE, _convolve, _filters
@@ -309,7 +309,9 @@ class Scene:
             free = False
         secret = hint == "secret" or (hint == "auto" and visiting and (is_secret(reply) or kind == "secret"))
         if (visiting and hint == "auto" and self._visits_left and monotonic() < self._visit_until
-                and kind != "topic" and (continues(reply, request) or kind == "continue")):
+                and kind != "topic" and (continues(reply, request) or kind == "continue"
+                    or (self._visits_left == 2 and self.position.endswith("-ear")
+                        and disclosure(reply, listener or request)))):
             secret = True
         situation = self._situation if monotonic() < self._situation_until else ""
         declined = (situation in situations.CLOSE_POSES or situation == "hug") and (
@@ -358,7 +360,13 @@ class Scene:
         request = self._ear_request(request, listener, kind)
         _, _, cue, end, _, _ = self._plan(request, reply, None, gesture, math.inf, kind, listener)
         allow = whisper_preference(request, self._allow_whisper)
-        primary = spatial_instruction(reply, request, self.position, end, cue, allow)
+        repeat = (self.last_path and self.last_path.get("whisperDelivered")
+                  and self.position == end and end.endswith("-ear")
+                  and monotonic() < self._until
+                  and (request or listener).strip().rstrip("。!?！？…") in
+                  ("もう一回", "もう一度", "もういっかい", "もう一回お願い", "もう一度お願い"))
+        primary = spatial_instruction(reply, request, self.position, end, cue, allow,
+                                      repeat_whisper=bool(repeat))
         if (not primary and self._tone and monotonic() < self._until
                 and end == self.position and continues(reply, request)
                 and (self._tone not in FADE.values() or not follow_up(reply, request))):
@@ -418,7 +426,7 @@ class Scene:
             scene = "bed"
         level = ear.select(self.ear_settings, scene, whispered=whispered, previous=previous)
         settings = ear.EarSettings(level, self.ear_settings.whisper_boost)
-        metadata.update(earIntensity=level, earActive=self.position.endswith("-ear") or destination.endswith("-ear"))
+        metadata.update(whisperDelivered=delivery in (_EAR, _APPROACH), earIntensity=level, earActive=self.position.endswith("-ear") or destination.endswith("-ear"))
         start_pose = self._resume_pose or _scene_pose(self._situation, self._secret_side)
         if self._resume_pose is not None:
             # A head-on spontaneous gesture would override the interrupted

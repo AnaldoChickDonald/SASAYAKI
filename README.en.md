@@ -1,9 +1,9 @@
-# SASAYAKI　v0.13.2 Beta
+# SASAYAKI　v0.13.3 Beta
 
 A Python library and local HTTP relay for binaural speech. Use a Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/sasayaki_audio-0.13.3b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
 ```
 
 Wrap an existing TTS function with `sasayaki.binaural_tts` once per conversation, or start `sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086` with your local server's port. Point only the speech endpoint to `http://127.0.0.1:18086/v1/audio/speech`. Use [Windows setup](WINDOWS.en.md) for a portable app without a Python installation.
@@ -44,6 +44,8 @@ Try the included recording after installation with `sasayaki-script demo/story/l
 Turn a recording or synthesized line into a stereo WAV for headphones. Place a voice at either ear, step back to one side or move around the listener. Processing runs locally on the CPU.
 
 
+[Conversation A](https://analdochickdonald.github.io/SASAYAKI/#conversation-a) · [Conversation B](https://analdochickdonald.github.io/SASAYAKI/#conversation-b) · [Copy setup instructions](https://analdochickdonald.github.io/SASAYAKI/#setup)
+
 ## Ear sound
 
 Ear sound defaults to Auto. Gentle approaches and bedtime scenes use Natural, secrets use Zero distance (F), and ear care or explicit whisper cues use Intimate. Transitions are smoothed. Intimate reduces the far ear by up to an additional 2.5 dB. These settings affect only close ear passages. Plain WAV input without dialogue context uses F in Auto.
@@ -70,7 +72,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## Script rendering (0.13.2 Beta)
+## Script rendering (0.13.3 Beta)
 
 **Sustain emotion and add subtle head and body motion** is on by default. Short acknowledgements can carry the posture of a shy, happy or reassuring line. Emotional intensity and closeness decay separately on the script clock. Topic changes, explicit directions and longer pauses end the gesture. Nothing carries into a new script.
 

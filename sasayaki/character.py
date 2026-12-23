@@ -30,6 +30,28 @@ _MORE = re.compile(r"(?:それでね|続きはね|実はね|それからね|続�
 _PREFIX = re.compile(r"^(?:うん|そうだね|ええ|ふふ)[、…\s]+")
 
 
+_LISTENING = re.compile(
+    r"(?:(?:うん|えっ?|ねえ)[、。…]*)?(?:なに|何|なになに|何々|それで|どうしたの|聞かせて|続けて|うん|教えて|どんな話)[？?…。！!〜]*")
+_NEW_BEAT = re.compile(
+    r"^(?:おはよう|こんにちは|こんばんは|おやすみ|さようなら|じゃあ|じゃ、|さて|それじゃ|またね|ばいばい|バイバイ|やった|お疲れ|ただいま|おかえり)|"
+    r"話を戻|話題|終わり|おしまい|そろそろ|また明日|なんでもない|何でもない|いつもの話|普通の話|話は終わ|本題に|それより|天気|ニュース|何時|出かけよう|行こう|また今度")
+
+
+def disclosure(reply, prompt):
+    """Allow one short disclosure after an aside, without requiring 実はね."""
+    line = reply.strip()
+    prompt = re.sub(r"\s+", "", prompt)
+    if not 3 <= len(line) <= 42 or _NEW_BEAT.search(line) or _ambiguous(line):
+        return False
+    if _CHANGE.search(line) or _NORMAL_VOICE.search(line) or blocks_gesture(prompt):
+        return False
+    if prompt:
+        return bool(_LISTENING.fullmatch(prompt))
+    # URL-only integrations may provide no listener text. Require an
+    # affirmative statement, not just any short response.
+    return bool(re.search(r"(?:たの|たんだ|たよ|だった|なんだ|なの|だよ|だね|んだよ|かった|してる|好き)[。…！!]*$", line))
+
+
 def continues(reply, request):
     if (not reply or len(reply) > 32 or len(request) > 36
             or any(_CHANGE.search(t) or _ambiguous(t) or _NORMAL_VOICE.search(t)

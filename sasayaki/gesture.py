@@ -121,7 +121,8 @@ _NORMAL_VOICE = re.compile(
     r"(?:普通|普段|いつも|通常|元)の(?:声|話し方)|声を戻して|"
     r"(?:囁|ささや)(?:かない|くな|かなく|いてほしくない|くの(?:は|を)?やめ|き(?:声)?(?:は|を)?(?:なし|無し|やめ|止め|禁止|不要|オフ))|"
     r"(?:小声|ひそひそ声|ウィスパー)(?:は|を)?(?:なし|やめ|いらない)|大きな声で")
-_WHISPER = re.compile(r"(?:囁いて|ささやいて|(?:囁き|ささやき)声で|小声で話して)")
+_WHISPER = re.compile(r"(?:(?:囁|ささや)(?:いて|き声で)|小声で話して|"
+                      r"(?:(?:囁|ささや)くように|ひそひそ声で)(?:話して|言って|喋って))")
 
 
 def _wants_whisper(request):
@@ -139,7 +140,7 @@ def whisper_preference(request, previous):
     return previous
 
 
-def spatial_instruction(reply, request, start, end, cue, allow_whisper):
+def spatial_instruction(reply, request, start, end, cue, allow_whisper, *, repeat_whisper=False):
     """Choose a delivery before synthesis, without changing the spoken text."""
     base = acting_instruction(reply)
     if not allow_whisper or _NORMAL_VOICE.search(reply):
@@ -154,7 +155,7 @@ def spatial_instruction(reply, request, start, end, cue, allow_whisper):
     if end.endswith("-ear"):
         if start != end and len(reply.strip()) >= 9:
             return _APPROACH
-        if asked or start != end or is_secret(reply) or not base:
+        if repeat_whisper or asked or start != end or is_secret(reply) or not base:
             return _EAR
         return base + "耳元で、優しく小さな声で。"
     if asked:
