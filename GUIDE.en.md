@@ -1,9 +1,9 @@
-# SASAYAKI　v0.13.4 Beta
+# SASAYAKI　v0.13.5 Beta
 
 A Python library and local HTTP relay for binaural speech. Use a Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/sasayaki_audio-0.13.5b1-py3-none-any.whl#sha256=07ed9c4d3eaa49d5bd83f493d83fdaa781c5fac0d555190bc5ad702121905774"
 ```
 
 Wrap an existing TTS function with `sasayaki.binaural_tts` once per conversation, or start `sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086` with your local server's port. Point only the speech endpoint to `http://127.0.0.1:18086/v1/audio/speech`. Use [Windows setup](WINDOWS.en.md) for a portable app without a Python installation.
@@ -20,9 +20,9 @@ Extract the full source or showcase ZIP and open **index.html** in a browser. We
 | 2. Directed chat | Add a listener utterance or a direction such as `"sasayaki_request": "右耳に来て"` | One request moves the voice to the right ear and the position persists in that session. |
 | 3. Script | An entire script, optionally with acting cues or existing recordings | The speaker moves closer to the left during a pause in line two and returns to center on the last line. No LLM required. |
 
-The main branch reads existing whisper tags such as `[whispering]おはよう。` or `<whisper>おはよう。</whisper>` and explicit whisper instructions for spatial motion in Standard. It forwards the original text and instructions. Use tags supported by your speech engine. For mixed kiss and whisper cues, the automatic move is suppressed for the whole utterance. Split the lines to place them separately. Audio alone cannot identify a kiss. Explicit positioning takes priority.
+The live renderer reads existing whisper tags such as `[whispering]おはよう。` or `<whisper>おはよう。</whisper>` and explicit whisper instructions for spatial motion in Standard. It forwards the original text and instructions. Use tags supported by your speech engine. For mixed kiss and whisper cues, the automatic move is suppressed for the whole utterance. Split the lines to place them separately. Audio alone cannot identify a kiss. Explicit positioning takes priority.
 
-This feature is newer than the v0.13.4 Beta downloads. In a fresh virtual environment run `python -m pip install .` from the root of the main checkout. For Muse, reinstall the integration from the full main checkout.
+Included in the Python and Windows builds. For Muse, reinstall the latest integration.
 
 For chat, Standard keeps the original delivery. Emotion can supply acting instructions to Irodori if none are provided. The script renderer uses the supplied performance. Tags like `<whisper>` can guide placement. The spatial filters alone cannot turn speech into a whisper.
 
@@ -90,7 +90,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## Script rendering (0.13.4 Beta)
+## Script rendering (0.13.5 Beta)
 
 **Sustain emotion and add subtle head and body motion** is on by default. Short acknowledgements can carry the posture of a shy, happy or reassuring line. Emotional intensity and closeness decay separately on the script clock. Topic changes, explicit directions and longer pauses end the gesture. Nothing carries into a new script.
 

@@ -9,10 +9,10 @@ SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離�
 ## Install
 
 ```sh
-python -m pip install ./sasayaki_audio-0.13.4b1-py3-none-any.whl
+python -m pip install ./sasayaki_audio-0.13.5b1-py3-none-any.whl
 ```
 
-[GitHub Releases](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.4-beta) から wheel を取得し、ダウンロード先で Python 3.10 以上の仮想環境を使います。
+[GitHub Releases](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.5-beta) から wheel を取得し、ダウンロード先で Python 3.10 以上の仮想環境を使います。
 
 ### Python から使う
 

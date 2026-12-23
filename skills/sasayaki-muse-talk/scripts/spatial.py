@@ -42,12 +42,13 @@ def read_position(turn):
     return {}
 
 
-def render(scene, pcm, rate, text, request, turn, applied="", gesture="auto"):
+def render(scene, pcm, rate, text, request, turn, applied="", instructions=""):
     import numpy as np
     from sasayaki.tts import render_result
 
     x = np.frombuffer(pcm, dtype="<i2")
-    y, sr = render_result((x, rate), scene, text, request, gesture, applied, turn=str(turn))
+    y, sr = render_result((x, rate), scene, text, request, "auto", applied, turn=str(turn),
+                          instructions=instructions)
     if sr != 48000 or len(y) == 0 or y.shape[1] != 2 or not np.isfinite(y).all():
         raise ValueError("Invalid render")
     out = io.BytesIO()
@@ -62,7 +63,7 @@ def begin(last, character):
     scene = Scene(position=last.get("position", "front"), character=character)
     scene._allow_whisper = last.get("allow", True)
     # Only a temporary visit may automatically return from an ear.
-    # The adapter targets sasayaki-audio 0.13.4b1.
+    # The adapter targets sasayaki-audio 0.13.5b1.
     if last.get("visit") and scene.position.endswith("-ear"):
         scene._visiting = True
         scene._visits_left = last["remaining"]
@@ -162,13 +163,8 @@ class Reply:
         try:
             self.prepare()
             start = self.scene.position
-            gesture = "auto"
-            if self.mode == "Standard" and not self.request:
-                from live_tags import motion_hint
-                gesture = motion_hint(text, self.original_style)
-                if gesture == "secret" and not self.scene._allow_whisper:
-                    gesture = "still"
-            data = render(self.scene, pcm, rate, text, self.request, self.turn, self.applied, gesture)
+            data = render(self.scene, pcm, rate, text, self.request, self.turn, self.applied,
+                          self.original_style if self.mode == "Standard" else "")
             self.request = ""  # do not repeat an opposite-ear command on every sentence
             return data, {"stereo": True, "start": start, "end": self.scene.position,
                           "mode": self.mode, "delivery": self.delivery, "prepareMs": self.prepare_ms,

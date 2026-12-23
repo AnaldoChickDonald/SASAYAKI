@@ -40,7 +40,7 @@ class App:
         self.studio = None
         self.cancel_preview = False
         self.busy = False
-        root.title(tr('SASAYAKI 0.13.4 Beta  •  立体音響'))
+        root.title(tr('SASAYAKI 0.13.5 Beta  •  立体音響'))
         root.configure(bg=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -659,7 +659,7 @@ def support_report(profile, running):
     level = profile.ear_settings.intensity
     level = level if level in ("auto", "natural", "standard", "intimate") else "unknown"
     return "\n".join((
-        "SASAYAKI 0.13.4b1",
+        "SASAYAKI 0.13.5b1",
         "build=" + ("portable" if getattr(sys, "frozen", False) else "python"),
         "platform=" + ("windows" if sys.platform == "win32" else "other"),
         "relay=" + ("running" if running else "stopped"),
@@ -703,6 +703,16 @@ def main():
                 from .script import render_script
                 import numpy as np
                 import soundfile as sf
+                from .core import Scene
+                from .tts import render_result
+                tone = (.08*np.sin(.05*np.arange(48000)), 48000)
+                scene = Scene(secret_side="left")
+                for line, style, end in (("[whispering]ちゅっ。", "", "front"),
+                                         ("おやすみ。", "whisper", "left-ear"),
+                                         ("[whisper][kiss]", "", "left-ear")):
+                    stereo, hz = render_result(tone, scene, line, "", "auto", "", instructions=style)
+                    if scene.position != end or stereo.shape != (48000, 2) or hz != 48000:
+                        raise RuntimeError("Live whisper positioning failed")
                 folder = Path(folder)
                 (folder/"lines.json").write_text('{"lines":[{"id":"a","text":"<whisper>Hi</whisper>"}]}')
                 (folder/"clips.json").write_text('{"clips":[{"file":"a.wav"}]}')

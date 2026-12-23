@@ -36,7 +36,7 @@ git -C "$HOME/muse-talk" log -1 --format=%H
 ```
 
 2. 新規では上流の手順に沿って日本語のスペースを構築する。サンプルなら付属の顔と voice.gguf を使う。irodori-tts-v5-mf と fast-24k を準備し、予備のchibi-ttsも残す。スペースはMuseの作成ツールで用意する。テンプレートだけでは動かない。次の組み込みを、テンプレートをコピーした後、最終ビルドの前に実行する。既存ならコピーを省略し、まず現状を確認する。
-3. 最新の main 一式を使う。スキルと同じリポジトリの `sasayaki/live_tags.py` が必要。Python 3.10以上と pip または uv が必要。下の S は実際のスペースの絶対パスに置き換え、K は**このスキルを取得した場所**に合わせる。character.json の install.spaceDir と install.repoDir を照合する。操作対象はスペースの server/src/talk.ts のみ。VM内の専用ディレクトリに依存ライブラリ、変更前のファイル、スペース専用の音声スクリプトを置く。共有のmuse-talk本体は書き換えない。
+3. 最新の main 一式を使う。v0.13.5 Beta の wheel に通話用タグ判定を同梱。Python 3.10以上と pip または uv が必要。下の S は実際のスペースの絶対パスに置き換え、K は**このスキルを取得した場所**に合わせる。character.json の install.spaceDir と install.repoDir を照合する。操作対象はスペースの server/src/talk.ts のみ。VM内の専用ディレクトリに依存ライブラリ、変更前のファイル、スペース専用の音声スクリプトを置く。共有のmuse-talk本体は書き換えない。
 
 ```sh
 K="$HOME/SASAYAKI/skills/sasayaki-muse-talk"

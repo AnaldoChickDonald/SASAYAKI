@@ -6,7 +6,7 @@
 
 ### 通話で演技タグを使う
 
-**GitHub の main 版の機能です。** 配布済みの v0.13.4 Beta の wheel と Windows 版には含まれません。PC で試すには、main のソース一式を取得し、新しい仮想環境で `pyproject.toml` のあるフォルダーから `python -m pip install .` を実行します。下の Beta 版のインストールは省略してください。Muse は最新の main から[専用スキル](skills/sasayaki-muse-talk/SKILL.md)を再適用します。
+v0.13.5 Beta の Python 版と Windows 版で利用できます。Muse は[専用スキル](skills/sasayaki-muse-talk/SKILL.md)を再適用してください。
 
 Standard でも `[whispering]おはよう。` や `<whisper>おはよう。</whisper>`、`【囁き】おはよう。` を手掛かりに耳元へ寄ります。API や Python の `instructions` に明示した囁きにも対応します。途中から小声になる場合は音声の間と音量の変化を使って到着を合わせます。演技指示や台詞はそのまま音声合成エンジンに渡します。対応する書式をお使いください。
 
@@ -19,7 +19,7 @@ Standard でも `[whispering]おはよう。` や `<whisper>おはよう。</whi
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/sasayaki_audio-0.13.5b1-py3-none-any.whl#sha256=07ed9c4d3eaa49d5bd83f493d83fdaa781c5fac0d555190bc5ad702121905774"
 ```
 
 ### Python から使う
@@ -200,7 +200,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.4 Beta）
+## 台本から自動演出（0.13.5 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -315,7 +315,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.4b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.5b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。

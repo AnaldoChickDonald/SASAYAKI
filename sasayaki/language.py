@@ -88,7 +88,7 @@ EN = {
     'Irodori を起動し、会話アプリにある元の URL と同じか確認してください。': 'Start Irodori and enter the speech URL used by your chat app.',
     'SASAYAKI   /   定位と試聴': 'SASAYAKI   /   Listening room',
     '旧版の動きを使う（0.9.7）': 'Use classic staging (0.9.7)',
-    'SASAYAKI 0.13.4 Beta  •  立体音響': 'SASAYAKI 0.13.4 Beta  •  Spatial audio',
+    'SASAYAKI 0.13.5 Beta  •  立体音響': 'SASAYAKI 0.13.5 Beta  •  Spatial audio',
     "自然": "Natural",
     "場面に合わせて自動": "Automatic by scene",
     "詳細設定 · 強さを固定": "Advanced · Fixed intensity",

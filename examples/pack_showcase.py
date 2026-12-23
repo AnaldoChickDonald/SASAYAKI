@@ -45,6 +45,8 @@ with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as archive:
             # Source examples are optional and not part of the listening ZIP.
             text = (root/name).read_text(encoding="utf8")
             text = re.sub(r"\[([^\]]+)\]\((examples/[\w-]+\.py)\)", r"\1 (Source ZIP · `\2`)", text)
+            text = text.replace("](skills/sasayaki-muse-talk/SKILL.md)",
+                                "](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/skills/sasayaki-muse-talk/SKILL.md)")
             archive.writestr(name, text)
         else:
             archive.write(root/name, name)

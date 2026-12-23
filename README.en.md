@@ -16,10 +16,10 @@ Add binaural movement to your conversation app’s spoken replies, or convert ex
 <summary>Manual setup with Python, the API or Windows</summary>
 
 - **Python and HTTP API** — Run the command below in a Python 3.10+ virtual environment, then [connect your app](GUIDE.en.md).
-- **Windows** — [Download the ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip), extract it and launch SASAYAKI.exe. [Windows guide](WINDOWS.en.md)
+- **Windows** — [Download the ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/SASAYAKI-0.13.5b1-Windows-x64.zip), extract it and launch SASAYAKI.exe. [Windows guide](WINDOWS.en.md)
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256=dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/sasayaki_audio-0.13.5b1-py3-none-any.whl#sha256=07ed9c4d3eaa49d5bd83f493d83fdaa781c5fac0d555190bc5ad702121905774"
 ```
 
 Bring your own TTS engine or convert existing WAV files.
@@ -52,6 +52,6 @@ Calls on iPhone are untested. [Integration and testing guide](skills/sasayaki-mu
 
 ---
 
-[Example settings](https://analdochickdonald.github.io/SASAYAKI/#settings) · [User guide](GUIDE.en.md) · [Engines](ENGINES.md) · [Release](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.4-beta) · [Feedback](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
+[Example settings](https://analdochickdonald.github.io/SASAYAKI/#settings) · [User guide](GUIDE.en.md) · [Engines](ENGINES.md) · [Release](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.5-beta) · [Feedback](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
 
 [MIT code](LICENSE) · [CC BY-SA 3.0 KU100 data and processed demos](NOTICES.md)

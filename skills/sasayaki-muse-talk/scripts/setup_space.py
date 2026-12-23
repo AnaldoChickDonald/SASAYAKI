@@ -14,11 +14,11 @@ from spatial import atomic
 
 HERE = Path(__file__).resolve().parent
 BASE = Path.home() / ".local/share/sasayaki-muse-talk"
-DEPS = BASE / ("deps-0134-py%d%d" % sys.version_info[:2])
+DEPS = BASE / ("deps-0135-py%d%d" % sys.version_info[:2])
 SPEAKER = "51000da8128df554a517af2b5262688df5cb9f9cf6c9e4092ce0a3164a892058"
-WHEEL = ("https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/"
-         "sasayaki_audio-0.13.4b1-py3-none-any.whl#sha256="
-         "dc4bdc4d3a904723101656f73293031dd10095b3f0bd33c4754334b0f4dc8716")
+WHEEL = ("https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.5-beta/"
+         "sasayaki_audio-0.13.5b1-py3-none-any.whl#sha256="
+         "07ed9c4d3eaa49d5bd83f493d83fdaa781c5fac0d555190bc5ad702121905774")
 
 CHARACTERS = ("Natural", "Gentle", "Shy", "Cheerful", "Intimate")
 
@@ -51,7 +51,7 @@ def prepare_deps():
     from importlib.metadata import version
     import sasayaki
     require(Path(sasayaki.__file__).resolve().is_relative_to(DEPS.resolve()) and
-            version("sasayaki-audio") == "0.13.4b1", "Check the isolated dependencies.")
+            version("sasayaki-audio") == "0.13.5b1", "Check the isolated dependencies.")
     from spatial import render
     import numpy as np
     import io
@@ -189,10 +189,6 @@ def main():
             "Check install.spaceDir.")
     repo = Path(config["install"]["repoDir"]).resolve(strict=True)
     require(not BASE.resolve().is_relative_to(space), "Runtime must be outside the space.")
-    # The pinned audio wheel predates live tag handling. Share the same
-    # parser as the main checkout without editing the installed package.
-    tags = HERE.parents[2]/"sasayaki/live_tags.py"
-    require(tags.is_file(), "Get the full SASAYAKI main checkout, including sasayaki/live_tags.py.")
     speaker = make_speaker(repo)
     baseline = original.read_bytes() if original.exists() else current
     require(installed or baseline==current, "Space changed after backup. Check manually.")
@@ -210,7 +206,6 @@ def main():
     saved["character"] = args.character or saved.get("character", "Natural")
     saved["mode"] = args.mode or saved.get("mode", "Standard")
     atomic(settings, json.dumps(saved).encode())
-    atomic(runtime/"live_tags.py", tags.read_bytes())
     atomic(runtime/"spatial.py", (HERE/"spatial.py").read_bytes())
     atomic(runtime/"speak-reply.py", speaker)
     atomic(stamp, digest(patched).encode())
