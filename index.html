@@ -140,6 +140,16 @@ header{padding-bottom:15px}
 .more>summary{padding:20px 0;cursor:pointer;font-weight:600;font-size:clamp(16px,2vw,20px)}
 .more>summary:hover{color:var(--pink)}
 .more:not([open]){margin:0}
+#settings th,#settings td{text-align:left}
+#settings p{max-width:68ch;font-size:15px}
+.examples-mobile{display:none}
+@media(max-width:700px){
+ #settings table{display:none}
+ .examples-mobile{display:block}
+ .examples-mobile h3{margin:18px 0 6px}
+ .examples-mobile dl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;margin:0;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+ .examples-mobile dd{margin:0;text-align:right;font-weight:600}
+}
 </style></head>
 <body><main>
 <nav><div class="brand"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
@@ -193,6 +203,10 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 <p id="copyState" role="status" aria-live="polite"></p>
 <details id="copyDetails"><summary><span class="ja">依頼文の確認・手動コピー</span><span class="en">Review or copy manually</span></summary>
 <textarea readonly id="promptText" rows="8" aria-label="依頼文 / Instructions"></textarea></details></section>
+<details class="more" id="settings"><summary><span class="ja">おすすめの設定例</span><span class="en">Example settings for three listening styles</span></summary>
+<div class="ja"><p>迷ったら「自然な日常会話」から。動きは自分から寄ったり引いたりする頻度と幅、密着度は耳元に来たときの近さを変えます。</p><table aria-label="設定の組み合わせ例"><thead><tr><th scope="col">設定</th><th scope="col">自然な日常会話</th><th scope="col">甘々ASMR</th><th scope="col">恥ずかしがり屋</th></tr></thead><tbody><tr><th scope="row">演技モード</th><td>Standard</td><td>Emotion</td><td>Emotion</td></tr><tr><th scope="row">動き</th><td>標準</td><td>積極的</td><td>控えめ</td></tr><tr><th scope="row">耳元の密着度</th><td>自動</td><td>密着</td><td>自動</td></tr><tr><th scope="row">キャラクター</th><td>Natural</td><td>Intimate</td><td>Shy</td></tr><tr><th scope="row">囁きの音量補正</th><td>オン</td><td>オン</td><td>オン</td></tr></tbody></table><div class="examples-mobile"><div><h3>自然な日常会話</h3><dl><dt>演技モード</dt><dd>Standard</dd><dt>動き</dt><dd>標準</dd><dt>耳元の密着度</dt><dd>自動</dd><dt>キャラクター</dt><dd>Natural</dd><dt>囁きの音量補正</dt><dd>オン</dd></dl></div><div><h3>甘々ASMR</h3><dl><dt>演技モード</dt><dd>Emotion</dd><dt>動き</dt><dd>積極的</dd><dt>耳元の密着度</dt><dd>密着</dd><dt>キャラクター</dt><dd>Intimate</dd><dt>囁きの音量補正</dt><dd>オン</dd></dl></div><div><h3>恥ずかしがり屋</h3><dl><dt>演技モード</dt><dd>Emotion</dd><dt>動き</dt><dd>控えめ</dd><dt>耳元の密着度</dt><dd>自動</dd><dt>キャラクター</dt><dd>Shy</dd><dt>囁きの音量補正</dt><dd>オン</dd></dl></div></div><p>普段の動きは控えめにして、耳元ではぐっと近くに感じたいなら、「恥ずかしがり屋」の密着度だけを「密着」に。表は組み合わせの例です。各項目を個別に設定してください。</p></div>
+<div class="en"><p>Start with everyday chat. Movement controls how often and how far the voice moves on its own. Ear intensity controls how close it sounds once it reaches your ear.</p><table aria-label="Example settings"><thead><tr><th scope="col">Setting</th><th scope="col">Everyday chat</th><th scope="col">Up-close ASMR</th><th scope="col">Shy character</th></tr></thead><tbody><tr><th scope="row">Mode</th><td>Standard</td><td>Emotion</td><td>Emotion</td></tr><tr><th scope="row">Movement</th><td>Normal</td><td>Active</td><td>Subtle</td></tr><tr><th scope="row">Ear intensity</th><td>Auto</td><td>Intimate</td><td>Auto</td></tr><tr><th scope="row">Character</th><td>Natural</td><td>Intimate</td><td>Shy</td></tr><tr><th scope="row">Whisper boost</th><td>On</td><td>On</td><td>On</td></tr></tbody></table><div class="examples-mobile"><div><h3>Everyday chat</h3><dl><dt>Mode</dt><dd>Standard</dd><dt>Movement</dt><dd>Normal</dd><dt>Ear intensity</dt><dd>Auto</dd><dt>Character</dt><dd>Natural</dd><dt>Whisper boost</dt><dd>On</dd></dl></div><div><h3>Up-close ASMR</h3><dl><dt>Mode</dt><dd>Emotion</dd><dt>Movement</dt><dd>Active</dd><dt>Ear intensity</dt><dd>Intimate</dd><dt>Character</dt><dd>Intimate</dd><dt>Whisper boost</dt><dd>On</dd></dl></div><div><h3>Shy character</h3><dl><dt>Mode</dt><dd>Emotion</dd><dt>Movement</dt><dd>Subtle</dd><dt>Ear intensity</dt><dd>Auto</dd><dt>Character</dt><dd>Shy</dd><dt>Whisper boost</dt><dd>On</dd></dl></div></div><p>For a shy voice that whispers very close, keep the Shy settings and change only ear intensity to Intimate. Apply the values individually. These are examples, not built-in presets.</p></div>
+</details>
 <details class="more"><summary><span class="ja">5つの場面で原音・会話・台本を聴き比べる</span><span class="en">Compare five scenes with and without script context</span></summary>
 <section class="lesson preview"><div class="copy"><span class="tag">LISTEN　/　01</span>
 <h2 class="ja">同じ声で、3通り。</h2><h2 class="en">One voice, three ways.</h2>

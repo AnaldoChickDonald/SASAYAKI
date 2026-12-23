@@ -18,6 +18,6 @@ python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/do
 
 Bring your own TTS engine or convert existing WAV files.
 
-[User guide](GUIDE.en.md) · [Engines](ENGINES.md) · [Release](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta) · [Feedback](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
+[Example settings](https://analdochickdonald.github.io/SASAYAKI/#settings) · [User guide](GUIDE.en.md) · [Engines](ENGINES.md) · [Release](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta) · [Feedback](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
 
 [MIT code](LICENSE) · [CC BY-SA 3.0 KU100 data and processed demos](NOTICES.md)
