@@ -30,7 +30,7 @@ python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/do
 
 **ASMR 通話（試験版）**　「左耳で囁いて」「もう一回」「反対の耳で」。会話に合わせて声が耳元に近づいたり、左右に移動したりします。自分の PC を起動しておく必要はありません。
 
-**[スマホ用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** して、Muse のチャットに貼り付けてください。元の演技を保つなら **Standard**（標準）、耳元で囁くように演技も変えたいなら **Emotion** を選べます。
+**[スマホ用の導入文をコピー](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** して、Muse 等のチャットに貼り付けてください。導入には Muse のスペースを操作できる権限が必要です。元の演技を保つなら **Standard**（標準）、耳元で囁くように演技も変えたいなら **Emotion** を選べます。
 
 <details>
 <summary>ここで Standard の導入文をコピーする</summary>
