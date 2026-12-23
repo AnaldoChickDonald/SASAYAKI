@@ -96,8 +96,11 @@ def blend(previous, current, samples, size):
 def focus(angle, depth, *, fixed_bearing=False, settings=EarSettings(), level=None):
     """Fade into ear contact only where bearing AND proximity agree."""
     # Back routes may end at +/-270. Never pull the rear arc through front.
-    side = np.abs((angle + 180.) % 360. - 180.)
-    w = _unit((32. - abs(side - 90.)) / 8.) * _unit((depth - .56) / .14)
+    if fixed_bearing and abs(angle[0]) == 90. and np.all(angle == angle[0]):
+        w = _unit((depth - .56) / .14)
+    else:
+        side = np.abs((angle + 180.) % 360. - 180.)
+        w = _unit((32. - abs(side - 90.)) / 8.) * _unit((depth - .56) / .14)
     if not w.any():
         return angle, depth, None
     if level is None:
@@ -120,7 +123,7 @@ def finish(stereo, weight, start, angle, settings, *, reference=1., level=None):
         side = np.sin(np.deg2rad(angle))
         delta = (-4. * np.minimum(0., level) - 2.5 * np.maximum(0., level)) * weight
         for channel, sign in enumerate((1, -1)):
-            stereo[:, channel] *= 10. ** (delta * np.maximum(0., sign * side) / 20.)
+            stereo[:, channel] *= np.exp2(delta * np.maximum(0., sign * side) * (np.log2(10.)/20.))
     if settings.whisper_boost:
         lift(stereo, weight, start, reference=reference)
 
@@ -152,8 +155,18 @@ def lift(stereo, weight, start, *, reference=1.):
     sustain = _unit((_smooth(confidence, 14) - .18) / .53)
     quiet = _unit((-25. - _ahead(level, 7)) / 18.) * _unit((-12. - _ahead(scaled, 7)) / 16.)
     db = _smooth(6. * sustain * quiet, 10)
+    # A breathy phrase can be quiet between narrow syllable peaks. A peak
+    # detector alone misses it. Require a sustained speech band and a high
+    # crest factor, and taper before a loud syllable. Keep the legacy 6 dB
+    # maximum by choosing one curve rather than adding the two boosts.
+    breath = confidence * _unit((scaled - level - 5.) / 3.)
+    strength = _unit((_smooth(breath, 14) - .32) / .44)
+    soft = _unit((-15. - _smooth(level, 12)) / 11.)
+    phrase = _smooth(2.5 * strength * soft, 9)
+    phrase *= _unit((-1.8 - _ahead(peak, 6)) / 3.5)
     # Protect peaks at actual working level, even with a quieter reference.
     db *= _unit((-11. - _ahead(peak, 4)) / 9.)
+    db = np.maximum(db, phrase)
     centers = offset + _FRAME // 2 + np.arange(count) * _FRAME
     curve = np.interp(np.arange(len(stereo)), centers, db) * weight
-    stereo *= np.power(10., curve / 20.)[:, None]
+    stereo *= np.exp2(curve * (np.log2(10.)/20.))[:, None]

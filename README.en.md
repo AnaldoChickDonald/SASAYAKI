@@ -1,14 +1,14 @@
-# SASAYAKI　v0.13.1 Beta
+# SASAYAKI　v0.13.2 Beta
 
 A Python library and local HTTP relay for binaural speech. Use a Python 3.10+ virtual environment.
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
 ```
 
 Wrap an existing TTS function with `sasayaki.binaural_tts` once per conversation, or start `sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086` with your local server's port. Point only the speech endpoint to `http://127.0.0.1:18086/v1/audio/speech`. Use [Windows setup](WINDOWS.en.md) for a portable app without a Python installation.
 
-[Listen to five short scenes](index.html) with matched takes in mono, line-by-line conversation and full-script staging. A confidence, ear care, bedtime, reassurance and a farewell use no side assignments, acting tags or LLM. In [Bedtime](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes), the voice leans in slightly on the question. Conversation mode waits for the next line before moving closer. Full-script staging can start the move in the gap after the question. The updated bedtime and farewell cues are available on main and will differ from the v0.13.1 Beta downloads. Recognition depends on Japanese phrasing and context. Use the same session for consecutive replies.
+[Watch the 35-second comparison and listen to five short scenes](https://analdochickdonald.github.io/SASAYAKI/) with matched takes in mono, line-by-line conversation and full-script staging. A confidence, ear care, bedtime, reassurance and a farewell use no side assignments, acting tags or LLM. In [Bedtime](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes), the voice leans in slightly on the question. Conversation mode waits for the next line before moving closer. Full-script staging can start the move in the gap after the question. Recognition depends on Japanese phrasing and context. Use the same session for consecutive replies.
 
 [日本語](README.md) · [Compare three workflows](index.html) · [Voice acting demo](demo/voices/index.html) · [Windows](WINDOWS.en.md) · [MIT License](LICENSE)
 
@@ -70,7 +70,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## Script rendering (0.13.1 Beta)
+## Script rendering (0.13.2 Beta)
 
 **Sustain emotion and add subtle head and body motion** is on by default. Short acknowledgements can carry the posture of a shy, happy or reassuring line. Emotional intensity and closeness decay separately on the script clock. Topic changes, explicit directions and longer pauses end the gesture. Nothing carries into a new script.
 
@@ -198,3 +198,9 @@ Wrap a synchronous TTS function once per conversation with `speak = binaural_tts
 Default filters use measured KU100 HRIRs from TH Köln (25 cm, horizontal plane). Use `hrir="synthetic"` for the previous approximation. Code is MIT. The measured bank and processed demo WAVs use [CC BY-SA 3.0](NOTICES.md). Perceived front and rear separation varies by listener. Optional trusted HRIR tables use a 48 kHz floating-point NumPy array of shape `(360, 2, 128)`, left then right, with 0° in front, 90° left, 270° right and a 25-sample reference delay.
 
 Run `python -m unittest discover -s tests -v` for tests and `python examples/demo.py` to make a fresh set in `demo-generated/`. Run `python examples/pack_demo.py` for a standalone offline player at `dist/SASAYAKI-demo.html`. See [notices](NOTICES.md) for dependencies and audio credits.
+
+## Interruptions
+
+The app detects speech, stops output immediately and discards stale buffers. The relay accepts complete WAV phrases only. URL-only clients commit at synthesis time. Use one `sasayaki.InterruptibleCall` per call, passing `played_frames` to `speech_started` to resume from the estimated position heard. See [example](examples/barge_in.py).
+
+For HTTP, check `deferred_playback` in `/health`. Set `X-Sasayaki-Playback: deferred` and a unique `X-Sasayaki-Session` on speech requests. After playback POST JSON to `/playback` with the same session and `X-Sasayaki-Control: playback`. Use `{"id":"<X-Sasayaki-Playback-ID>","finished":true}` for completion. For interruption send `{"id":"<X-Sasayaki-Playback-ID>","played_frames":12000}` instead, using frames actually heard at 48 kHz. Zero discards a phrase. Wait for acknowledgement before requesting the next phrase. Only one pending ID per session is supported. Stale IDs return 409. This does not cancel upstream TTS.

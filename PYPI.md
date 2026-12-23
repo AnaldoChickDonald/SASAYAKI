@@ -4,15 +4,15 @@
 
 SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変える Python ライブラリです。Irodori などの音声合成と連携できるローカル HTTP API も付属します。実測 KU100 による音響処理は CPU で動きます。
 
-[29秒の試聴](https://analdochickdonald.github.io/SASAYAKI/) · [導入ガイド](https://github.com/AnaldoChickDonald/SASAYAKI#readme) · [English](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/README.en.md)
+[35秒の動画と試聴](https://analdochickdonald.github.io/SASAYAKI/) · [導入ガイド](https://github.com/AnaldoChickDonald/SASAYAKI#readme) · [English](https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/README.en.md)
 
 ## Install
 
 ```sh
-pip install sasayaki-audio
+python -m pip install ./sasayaki_audio-0.13.2b1-py3-none-any.whl
 ```
 
-Python 3.10 以上の仮想環境で実行します。Beta 版が見つからない場合は `python -m pip install sasayaki-audio==0.13.1b1` で指定できます。
+[GitHub Releases](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.2-beta) から wheel を取得し、ダウンロード先で Python 3.10 以上の仮想環境を使います。
 
 ### Python から使う
 

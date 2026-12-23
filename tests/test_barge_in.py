@@ -38,3 +38,27 @@ class InterruptTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await active)
         self.assertEqual(call.scene.position, 'right-ear')
         self.assertEqual((len(stops), len(played)), (3, 2))
+
+    async def test_resume_from_frames_actually_heard(self):
+        call = InterruptibleCall(lambda: None)
+        started, release = asyncio.Event(), asyncio.Event()
+        async def synth(text):
+            return np.zeros(48000, dtype='f'), 48000
+        async def wait(audio, rate):
+            started.set()
+            await release.wait()
+            return True
+        async def done(audio, rate):
+            return True
+        task = asyncio.create_task(call.say(call.speech_started(), "はい", synth, wait, request="左耳へ"))
+        await asyncio.wait_for(started.wait(), 3)
+        epoch = call.speech_started(played_frames=12000)
+        release.set()
+        self.assertFalse(await task)
+        self.assertTrue(await call.say(epoch, "うん", synth, done))
+        path = call.scene.last_path["points"]
+        self.assertTrue(-90 < path[0][0] < 0)
+        self.assertAlmostEqual(path[-1][0], path[0][0])
+        self.assertTrue(await call.say(epoch, "うん", synth, done, request="右耳へ"))
+        self.assertTrue(-90 < call.scene.last_path["points"][0][0] < 0)
+        self.assertEqual(call.scene.position, 'right-ear')

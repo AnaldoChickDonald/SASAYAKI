@@ -59,6 +59,33 @@ class ProxyTests(unittest.TestCase):
         finally:
             con.close()
 
+    def test_deferred_playback(self):
+        h = {"X-Sasayaki-Session": "voice", "X-Sasayaki-Playback": "deferred"}
+        ctrl = {"X-Sasayaki-Session": "voice", "X-Sasayaki-Control": "playback"}
+        def begin():
+            code, headers, _ = self.call(dict(input="内緒だよ。"), **h)
+            self.assertEqual(code, 200)
+            return headers["X-Sasayaki-Playback-ID"]
+        def ack(token, **state):
+            return self.call(dict(id=token, **state), "/playback", **ctrl)[0]
+        self.assertEqual(self.call({}, "/playback")[0], 403)
+        first, second = begin(), begin()
+        self.assertNotIn("voice", self.proxy.sessions)
+        self.assertEqual(ack(first, finished=True), 409)
+        self.assertEqual(ack(second, played_frames=-1), 400)
+        self.assertEqual(ack(second, played_frames=12000), 200)
+        self.assertEqual(ack(second, finished=True), 409)
+        base = self.proxy.sessions["voice"]
+        self.assertEqual(base.position, "front")
+        self.assertTrue(-90 < base._resume_pose[0] < 0)
+        third = begin()
+        self.assertEqual(ack(third, finished=True), 200)
+        done = self.proxy.sessions["voice"]
+        self.assertEqual(done.position, "left-ear")
+        self.assertAlmostEqual(done.last_path["points"][0][0], base._resume_pose[0])
+        self.assertEqual(ack(begin(), played_frames=0), 200)
+        self.assertEqual(self.proxy.sessions["voice"].position, "left-ear")
+
     def test_url_only(self):
         self.assertEqual(self.call(path="/health")[0], 200)
         self.assertEqual(json.loads(self.call(path="/v1/models")[2]), {"data": []})

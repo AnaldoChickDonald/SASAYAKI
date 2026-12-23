@@ -1,0 +1,24 @@
+name: 試聴の感想 / Listening feedback
+description: 聴きやすさや自然に感じた場面を教えてください
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: "公開されます。個人情報・音声・会話履歴は載せないでください。 Public issue. Please omit personal data, recordings and chats."
+  - type: dropdown
+    id: scene
+    attributes:
+      label: どれを試しましたか / What did you try?
+      options:
+        - 35秒の動画 / Video
+        - 試聴ページ / Listening page
+        - Python / HTTP
+        - Windows
+        - その他 / Other
+  - type: textarea
+    id: comment
+    attributes:
+      label: 感想 / Comments
+      description: "例：最後の囁きが近く感じた。右への移動が少し速い。"
+    validations:
+      required: true

@@ -1,5 +1,7 @@
 """Local, utterance-based proxy for OpenAI-compatible WAV synthesis."""
 import argparse
+from copy import copy
+from uuid import uuid4
 from collections import OrderedDict
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -58,6 +60,7 @@ class Server(ThreadingHTTPServer):
         self.previews = OrderedDict()
         self.live_path = None
         self.sessions = OrderedDict()
+        self.playbacks = OrderedDict()
         self.last_delivery = "waiting"
         self.last_quality = None
         self.cleanup = cleanup_name(cleanup)
@@ -100,7 +103,8 @@ class Server(ThreadingHTTPServer):
 
     def remember(self, key, scene):
         if key not in self.sessions and len(self.sessions) >= 64:
-            self.sessions.popitem(last=False)
+            expired, _ = self.sessions.popitem(last=False)
+            self.playbacks.pop(expired, None)
         self.sessions[key] = scene
         self.sessions.move_to_end(key)
 
@@ -109,11 +113,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Never log text, session names, URLs or audio.
 
-    def send(self, status, data, kind="application/json", timing=None):
+    def send(self, status, data, kind="application/json", timing=None, playback_id=None):
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        if playback_id:
+            self.send_header("X-Sasayaki-Playback-ID", playback_id)
         if timing:
             self.send_header("Server-Timing", timing)
         self.end_headers()
@@ -147,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
         acting, motion, character, cleanup, _, ears = self.server.snapshot()
         mode = "Emotion" if acting else "Standard"
         self.send(200, json.dumps(dict(status="ok", service="sasayaki",
-                                       mode=mode, motion=motion, character=character, delivery=self.server.last_delivery,
+                                       deferred_playback=True, mode=mode, motion=motion, character=character, delivery=self.server.last_delivery,
                                        intensity=ears.intensity, whisper_boost=ears.whisper_boost,
                                        cleanup=cleanup, timing_ms=self.server.timing, quality=self.server.last_quality)).encode())
 
@@ -164,13 +170,40 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(502, "Speech server unavailable")
         self.send(status, data)
 
+    def playback(self, payload):
+        # A single outstanding phrase per session. Superseded and duplicate
+        # callbacks cannot advance a newer reply or move a different caller.
+        key = self.headers.get("X-Sasayaki-Session", "")
+        if (not isinstance(payload, dict) or not key or not isinstance(payload.get("id"), str)
+                or not (set(payload) == {"id", "played_frames"}
+                        or (set(payload) == {"id", "finished"} and payload["finished"] is True))):
+            return self.fail(400, "Expected playback ID and finished:true or played_frames")
+        with self.server.lock:
+            pending = self.server.playbacks.get(key)
+            if not pending or pending[0] != payload["id"]:
+                return self.fail(409, "No matching playback")
+            _, base, candidate = pending
+            if "played_frames" in payload:
+                try:
+                    base.resume_from(candidate.last_path, payload["played_frames"])
+                except ValueError:
+                    return self.fail(400, "Invalid played frame count")
+                candidate = base
+            del self.server.playbacks[key]
+            self.server.remember(key, candidate)
+            self.server.live_path = candidate.last_path
+        self.send(200, b'{"status":"ok"}')
+
     def do_POST(self):
         if not self.allowed():
             return self.fail(403, "Local clients only")
         control = self.path == "/mode"
         if control and self.headers.get("X-Sasayaki-Control") != "mode":
             return self.fail(403, "Missing mode control header")
-        if not control and self.path != "/v1/audio/speech":
+        playback = self.path == "/playback"
+        if playback and self.headers.get("X-Sasayaki-Control") != "playback":
+            return self.fail(403, "Missing playback control header")
+        if not (control or playback) and self.path != "/v1/audio/speech":
             return self.fail(404, "Unknown path")
         if self.headers.get_content_type() != "application/json":
             return self.fail(415, "Send JSON")
@@ -180,6 +213,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(413, "Require a JSON body up to 1 MiB")
             self.connection.settimeout(15)
             payload = json.loads(self.rfile.read(size))
+            if playback:
+                return self.playback(payload)
             if control:
                 # Never forward control messages. Leave existing scenes and in-flight WAVs alone.
                 try:
@@ -206,6 +241,11 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError, RecursionError):
             return self.fail(400, "Invalid speech request")
 
+        policy = self.headers.get("X-Sasayaki-Playback", "")
+        if policy and (policy != "deferred" or not self.headers.get("X-Sasayaki-Session")
+                       or self.headers.get("X-Sasayaki-Preview")):
+            return self.fail(400, "Deferred playback requires a session and no preview")
+        playback_id = uuid4().hex if policy else None
         # Plan delivery only after the previous position has been committed.
         with self.server.lock:
             preview = self.headers.get("X-Sasayaki-Preview", "")
@@ -213,6 +253,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.fail(400, "Invalid preview type")
             store = self.server.previews if preview else self.server.sessions
             scene = (None if preview == "1" else store.get(key)) or Scene(**self.server.options)
+            if playback_id:
+                base, scene = scene, copy(scene)
             instruction = ""
             result = "caller" if payload.get("instructions") else ("neutral" if acting else "standard")
             scene.tuning = tuning
@@ -243,7 +285,14 @@ class Handler(BaseHTTPRequestHandler):
                                     listener=listener, turn=turn)
             except (ValueError, RuntimeError, OSError, EOFError):
                 return self.fail(502, "Expected a valid mono or stereo WAV")
-            if not preview:
+            if playback_id:
+                pending = self.server.playbacks
+                pending[key] = playback_id, base, scene
+                pending.move_to_end(key)
+                if len(pending) > 64:
+                    pending.popitem(last=False)
+            elif not preview:
+                self.server.playbacks.pop(key, None)
                 self.server.remember(key, scene)
                 self.server.live_path = scene.last_path
             elif preview == "chain":
@@ -258,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
                                       sasayaki=round((done-ready)*1000, 2))
         timing = (f"tts;dur={(ready-start)*1000:.3f}, "
                   f"sasayaki;dur={(done-ready)*1000:.3f}")
-        self.send(200, out, "audio/wav", timing)
+        self.send(200, out, "audio/wav", timing, playback_id)
 
 
 def main():

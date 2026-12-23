@@ -1,9 +1,9 @@
 param([Parameter(Mandatory=$true)][string]$Zip)
 $ErrorActionPreference='Stop'
 $zipFile = Get-Item -LiteralPath $Zip
-$name = 'SASAYAKI-0.13.1b1-Windows-x64.zip'
+$name = 'SASAYAKI-0.13.2b1-Windows-x64.zip'
 if ($zipFile.Name -ne $name) { throw 'Unexpected archive name' }
-$manifest = Join-Path $zipFile.DirectoryName 'SHA256SUMS-0.13.1b1.txt'
+$manifest = Join-Path $zipFile.DirectoryName 'SHA256SUMS-0.13.2b1.txt'
 $hash = (Get-FileHash -LiteralPath $zipFile.FullName -Algorithm SHA256).Hash
 if (-not ((Get-Content -LiteralPath $manifest) -contains "$hash  $name")) { throw 'Archive checksum mismatch' }
 $work = Join-Path $env:TEMP ('SASAYAKI test ' + [guid]::NewGuid().ToString('N'))

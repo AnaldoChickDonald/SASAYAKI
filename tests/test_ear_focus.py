@@ -42,6 +42,17 @@ class EarFocusTests(unittest.TestCase):
             ear.lift(y, np.ones(len(t)), 0)
             np.testing.assert_array_equal(y, ref)
 
+    def test_soft_phrase_boost_is_linked_and_bounded(self):
+        rng = np.random.default_rng(123)
+        x = np.convolve(rng.normal(size=RATE), np.ones(6)/6, mode="same")*.125
+        original = np.column_stack((x, -.27*x))
+        y = original.copy()
+        ear.lift(y, np.ones(len(x)), 0)
+        ratio = y.std()/original.std()
+        self.assertGreater(ratio, 1.06)
+        self.assertLessEqual(ratio, 10**(2.5/20))
+        np.testing.assert_allclose(y[:, 1], -.27*y[:, 0], atol=1e-9)
+
     def test_non_ear_render_is_identical(self):
         x = np.random.default_rng(8).normal(0, .003, RATE).astype("f")
         for pos in ("front", "near", "left-close", "right-side", "back"):

@@ -1,4 +1,4 @@
-# SASAYAKI　v0.13.1 Beta
+# SASAYAKI　v0.13.2 Beta
 
 [![SASAYAKI　「囁いて」で、声が耳元へ。会話と台本から、耳元の動きを自動演出。](cover.png)](https://analdochickdonald.github.io/SASAYAKI/)
 
@@ -6,14 +6,20 @@
 
 SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離を変える Python ライブラリです。Irodori などの音声合成と連携できるローカル HTTP API も付属します。実測 KU100 による音響処理は CPU で動きます。
 
-**[🎧 ブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[会話アプリへの導入を AI に頼む](#ai-に導入をお願いする)　·　[English](README.en.md)
+**[🎧 35秒の動画と5場面を聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[会話アプリへの導入を AI に頼む](#ai-に導入をお願いする)　·　[English](README.en.md)
+
+## まず試す
+
+- [35秒の動画と5場面をブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)
+- [Windows 版を入手する](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/SASAYAKI-0.13.2b1-Windows-x64.zip) ・ [起動手順](WINDOWS.md)
+- [聴いた感想を送る](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=feedback.yml) ・ [不具合を報告する](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=problem.yml)（公開されるため、個人情報、会話、音声は含めないでください）
 
 ## Python ライブラリと API で始める
 
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
 ```
 
 ### Python から使う
@@ -49,20 +55,31 @@ sasayaki-serve --upstream http://127.0.0.1:8080 --port 18086 --mode Standard
 
 ### 再生途中で話しかけられる通話アプリ
 
+[実機の計測条件と結果](RELEASE_NOTES.md)では、短い4台詞の立体化処理は中央値35.9 ms。左右の移動などで50 msを超えることもあります。
+
 割り込みの検出と停止は通話アプリが担当します。マイクを別途購入する必要はありません。再生中も録音でき、録音を始めても左右別の音が再生できるかを確認してください。[Windows の従来型 Bluetooth 音声](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-classic-audio)では、イヤホンのマイクを開くと通話用のモノラルに切り替わる場合があります。その場合は、出力をイヤホン、入力を PC 内蔵マイクなどに分けるとステレオを保ちやすくなります。スピーカー利用時は再生音の誤検出にも注意してください。
 
-- **HTTP 中継**　既に割り込み対応なら、発話検出時に再生を止め、待ち行列を空にして、古い返答 ID の音声を破棄します。短い文ごとの完全な WAV が対象です。連続 PCM や `stream: true` には対応していません。合成時に位置が確定するため、再生を止めても話し終えた位置まで進む場合があります。接続を切るだけでは合成の中止も保証されません。
-- **Python 組み込み**　[割り込み対応例](examples/barge_in.py)では再生完了まで位置を確定しません。途中で止めたときは直前に再生し終えた文の位置を維持します。停止した瞬間の位置の補間は行いません。
+#### Python で再生位置を引き継ぐ
 
-会話ごとに `InterruptibleCall(stop_and_flush)` を1つ作り、発話開始時に `epoch = call.speech_started()` を実行します。その ID を返答生成前から保持し、短い文の順に `await call.say(epoch, text, synthesize, play)` を呼びます。古い処理が False を返したら残りの文を破棄します。音声スレッドからの通知はイベントループに渡します。
+[割り込み対応例](examples/barge_in.py)のように、会話ごとに `from sasayaki import InterruptibleCall` で読み込んだ `InterruptibleCall(stop_and_flush)` を1つ使います。発話開始時に、再生中の文で実際に聞こえた48 kHzのフレーム数を取得し、同じ asyncio ループで `epoch = call.speech_started(played_frames=n)` を呼びます。未再生分を含む書き込み数や左右を足したサンプル数は使いません。数が分からないときは引数を省略すると直前に確定した位置を保ちます。
 
-`synthesize` はモノラル PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を開始し、実際の再生完了で True、停止時は False を返します。`stop_and_flush` は再生デバイスと待機音声を止める同期関数です。必要に応じてアプリ側で古い合成処理もキャンセルしてください。
+`stop_and_flush` は再生とキューを止める同期関数です。返答の生成前に得た ID を保ち、短い文ごとに `await call.say(epoch, text, synthesize, play)` を順に呼びます。`synthesize` は正規化した浮動小数点 PCM 配列とサンプルレートを返す非同期関数です。`play` は最初の待機前に再生を始め、最後まで再生したら True、中断時は False を返します。`say` が False を返したらその返答の残りは破棄します。
+
+#### HTTP 中継で再生位置を引き継ぐ（任意）
+
+URL の変更だけなら合成時に位置が確定します。再生位置を渡せるアプリは `GET /health` の `deferred_playback` が true のときに以下を使用できます。
+
+1. `POST /v1/audio/speech` に `X-Sasayaki-Session: call-1` と `X-Sasayaki-Playback: deferred` を付け、応答の `X-Sasayaki-Playback-ID` を保存します。プレビューとの併用はできません。
+2. 再生が終わったら同じ中継の `POST /playback` に `Content-Type: application/json`、同じセッション、`X-Sasayaki-Control: playback` を付けて `{"id":"受け取ったID","finished":true}` を送ります。中断したら再生を即停止し、代わりに `{"id":"受け取ったID","played_frames":12000}` のように通知します。12000 は 0.25 秒、0 は未再生です。
+3. 各セッションで1文ずつ、通知の成功後に次の合成を依頼します。新しい合成で古い ID は無効になります。重複・期限切れの通知は HTTP 409 です。保持上限は64セッションです。
+
+再開位置は毎秒25点の軌跡から補間した目安です。古い返答の破棄、発話検出、再生停止はアプリ側で行います。連続 PCM や `stream: true` には対応せず、接続を切っても上流の合成自体は止まりません。
 
 ### Windows で簡単に始める
 
 Python の準備を省きたい方は [Windows x64 版](https://github.com/AnaldoChickDonald/SASAYAKI/releases) を展開し、SASAYAKI.exe を起動してください。[図解付き3ステップ](WINDOWS.md)で同じ中継を設定できます。
 
-**まずは、両耳にイヤホンを着けて小さな音量で。** 29秒のデモでは、左右の位置も囁きも指示していません。「みんなには内緒だよ」で左耳に寄り、耳かきの「反対側も」で右耳へ移ります。5つの場面で、同じ台詞の原音と聴き比べられます。
+**まずは、両耳にイヤホンを着けて小さな音量で。** 35秒の動画では同じ囁きを原音と左耳の密着で比較し、耳かきの左右移動と添い寝の接近が続きます。最後の一言には囁きタグを使いました。別の29秒の音声デモでは、左右の位置も囁きも指示していません。「みんなには内緒だよ」で左耳に寄り、耳かきの「反対側も」で右耳へ移ります。5つの場面で、同じ台詞の原音と聴き比べられます。
 
 会話アプリから「囁いて」を聞き手の指示として渡すと、声が片方の耳元に寄ります。初めて寄る側はランダム。同じ場面ではその側に留まり、「左耳で囁いて」のように指定すればそちらを優先します。声そのものの囁き方は音声合成エンジンと演技設定によって変わります。
 
@@ -86,7 +103,7 @@ Python の準備を省きたい方は [Windows x64 版](https://github.com/Anald
 
 ## まずは、内緒話と耳かきを聴いてみる
 
-[紹介ページの5場面](index.html) では、同じ声を原音・会話で自動・台本で自動の順に切り替えられます。「みんなには内緒だよ」の次の台詞や、耳かき中の「反対側も」に注目してください。[添い寝](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes)では「寄ってもいい？」で少し身を寄せます。会話版では次の「うん、あったかいね」を受けてさらに近づきます。台本版は先の台詞を読めるので、問いかけの後の間から動き始めます。癒やしは小さな接近、お別れは「そろそろ行くね」の語尾に注目してください。添い寝とお別れの新しい動きは main で試せます。配布済みの v0.13.1 Beta には含まれません。方向指定・演技タグ・外部 LLM は使っていません。日本語の表現と直前の状況を手掛かりにするため、言い換えや文脈によっては動かない場合もあります。会話の中で動きを引き継ぐには同じセッションを使います。
+[紹介ページの5場面](index.html) では、同じ声を原音・会話で自動・台本で自動の順に切り替えられます。「みんなには内緒だよ」の次の台詞や、耳かき中の「反対側も」に注目してください。[添い寝](https://analdochickdonald.github.io/SASAYAKI/?scene=sleep#scenes)では「寄ってもいい？」で少し身を寄せます。会話版では次の「うん、あったかいね」を受けてさらに近づきます。台本版は先の台詞を読めるので、問いかけの後の間から動き始めます。癒やしは小さな接近、お別れは「そろそろ行くね」の語尾に注目してください。方向指定・演技タグ・外部 LLM は使っていません。日本語の表現と直前の状況を手掛かりにするため、言い換えや文脈によっては動かない場合もあります。会話の中で動きを引き継ぐには同じセッションを使います。
 
 ## どこまで演出を任せる？
 
@@ -169,7 +186,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.1 Beta）
+## 台本から自動演出（0.13.2 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -284,7 +301,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.1b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.2b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。

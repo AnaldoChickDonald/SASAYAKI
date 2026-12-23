@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 version = re.search(r'^version = "([^"]+)"', (root/"pyproject.toml").read_text(), re.M)[1]
 dest = root/"dist"/f"SASAYAKI-{version}-Showcase.zip"
 dest.parent.mkdir(exist_ok=True)
-names = ["cover.png", "demo/tour.wav", "guide.svg", "AGENTS.md", "demo/index.html", "demo/source.wav", "demo/front.wav", "demo/back.wav",
+names = ["demo/showcase.mp4", "demo/showcase.jpg", "cover.png", "demo/tour.wav", "guide.svg", "AGENTS.md", "demo/index.html", "demo/source.wav", "demo/front.wav", "demo/back.wav",
          "index.html", "README.md", "README.en.md", "WINDOWS.md", "WINDOWS.en.md",
          "ENGINES.md", "PERFORMANCE.md", "LICENSE", "NOTICES.md", "RELEASE_NOTES.md",
          "demo/voices/index.html", "demo/voices/tracks.js", "demo/voices/README.md",

@@ -40,7 +40,7 @@ class App:
         self.studio = None
         self.cancel_preview = False
         self.busy = False
-        root.title(tr('SASAYAKI 0.13.1 Beta  •  立体音響'))
+        root.title(tr('SASAYAKI 0.13.2 Beta  •  立体音響'))
         root.configure(bg=BG)
         root.resizable(False, False)
         root.protocol("WM_DELETE_WINDOW", self.close)
@@ -649,7 +649,7 @@ def support_report(profile, running):
     level = profile.ear_settings.intensity
     level = level if level in ("auto", "natural", "standard", "intimate") else "unknown"
     return "\n".join((
-        "SASAYAKI 0.13.1b1",
+        "SASAYAKI 0.13.2b1",
         "build=" + ("portable" if getattr(sys, "frozen", False) else "python"),
         "platform=" + ("windows" if sys.platform == "win32" else "other"),
         "relay=" + ("running" if running else "stopped"),

@@ -1,50 +1,18 @@
-"""Example for apps that already own VAD, TTS and interruptible playback."""
-import asyncio
-import copy
-from sasayaki import Scene, RATE
+"""Wire these callbacks into an existing VAD, output device and TTS engine."""
+from sasayaki import InterruptibleCall
 
 
-class InterruptibleCall:
-    """One instance per call. Invoke all methods on one asyncio event loop."""
+def connect(player, synthesize):
+    """player.play waits for actual completion. Both callbacks run on the asyncio loop."""
+    call = InterruptibleCall(player.stop_and_flush)
 
-    def __init__(self, stop_and_flush):
-        self.scene = Scene()
-        self._stop = stop_and_flush
-        self._epoch = 0
-        self._busy = None
+    def on_speech_start():
+        # Count 48 kHz frames heard since this phrase began, not queued frames.
+        return call.speech_started(played_frames=player.played_frames())
 
-    def speech_started(self):
-        """Invalidate old responses immediately, even before transcription."""
-        self._epoch += 1
-        self._busy = None
-        self._stop()
-        return self._epoch
+    async def on_reply(epoch, phrases):
+        for text in phrases:
+            if not await call.say(epoch, text, synthesize, player.play):
+                break
 
-    async def say(self, epoch, text, synthesize, play, *, request=""):
-        """Await each complete phrase. play must resolve True only after playback."""
-        if epoch != self._epoch:
-            return False
-        if self._busy == epoch:
-            raise RuntimeError("Await the previous phrase first")
-        self._busy = epoch
-        try:
-            pcm, rate = await synthesize(text)
-            if epoch != self._epoch:
-                return False
-            # A stale worker must never overwrite the next turn's pending path.
-            candidate = copy.copy(self.scene)
-            stereo = await asyncio.to_thread(
-                candidate.render, pcm, rate, request=request, reply=text,
-                turn=str(epoch), commit=False)
-            if epoch != self._epoch:
-                return False
-            # Start playback immediately, before the first await in play().
-            finished = await play(stereo, RATE)
-            if not finished or epoch != self._epoch:
-                return False
-            candidate.commit()
-            self.scene = candidate
-            return True
-        finally:
-            if self._busy == epoch:
-                self._busy = None
+    return on_speech_start, on_reply

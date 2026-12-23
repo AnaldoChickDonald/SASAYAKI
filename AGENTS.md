@@ -2,6 +2,14 @@
 
 Muse など、対象 PC のコマンドと会話アプリの設定を操作できるエージェント向けです。対象はこのリポジトリの音声合成中継です。ユーザーの依頼に合わせて「導入」「切り替え」「確認」を選んでください。
 
+## 「SASAYAKIを導入して」と頼まれたら
+
+1. 既存のTTS接続先と出力形式を確認。合成先が不明なら実際のアプリと起動設定から探します。ローカルのWAV対応先を特定できない場合だけ質問します。チャット用URL、音声モデル、声、課金設定は変えません。
+2. 変更前の音声合成先と起動引数を端末内に控えます。既存のSASAYAKIが応答していれば二重に起動しません。新規の標準は Standard、動きは normal、距離は auto。下の「初回導入」で公式リリースのハッシュ付きwheelを使います。
+3. 接続先を切り替える前に、別セッションで短い合成テストを実施。HTTP成功、WAV、48 kHz、2チャンネルを確認後にアプリへ接続します。失敗時は元の設定に戻し、起動した中継だけを停止します。
+4. 割り込みを使う場合はアプリが再生済みフレーム数を取得できるか確認。対応時だけ /health の deferred_playback と README の /playback 手順を使います。URL変更だけで停止位置まで連動するとは案内しません。
+5. 結果を「モード・合成先の変更箇所・検証できた出力形式・元に戻す操作・未確認事項」で短く報告します。認証情報や個人の会話は出力しません。
+
 ## 耳元の音響を変更する
 
 起動時の sasayaki-serve に「自動」なら `--intensity auto`（既定）、「自然」なら `--intensity natural`、「ゼロ距離（F）」なら `--intensity standard`、「密着」なら `--intensity intimate` を追加します。「囁きの音量補正なし」は `--no-whisper-boost` です。中継の /health にある intensity と whisper_boost を確認します。起動設定の変更は再起動時に反映します。デスクトップでは「耳元の音響」から選択して「設定を適用」を押します。演技モードや自発動作は維持します。
@@ -49,14 +57,14 @@ Muse など、対象 PC のコマンドと会話アプリの設定を操作で�
 
    ```powershell
    python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+   .\.venv\Scripts\python.exe -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
    ```
 
    macOS / Linux
 
    ```sh
    python3 -m venv .venv
-   .venv/bin/python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.1-beta/sasayaki_audio-0.13.1b1-py3-none-any.whl#sha256=bf320ada65469a3d14a6d2de746277a3876c4b9d2bbf5be352619e564fcb23e3"
+   .venv/bin/python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
    ```
 
 2. 以下のコマンドは仮想環境を有効にした場合の例です。未有効の場合、Windows は `.\.venv\Scripts\sasayaki-serve.exe` と `.\.venv\Scripts\sasayaki-mode.exe`、macOS / Linux は `.venv/bin/` 内の同名コマンドを使います。8080 を実際の合成先ポートに置き換え、指定されたモードの行だけを起動します。中継は継続して動かし、確認は別の端末から行います。

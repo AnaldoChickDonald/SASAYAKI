@@ -98,16 +98,24 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.,
         end = voiced_end or size
         duration = min(RATE, max(1, round(.52*end)))
         delay = end-duration
-    ear_scene = start.endswith("-ear") or target.endswith("-ear")
-    for offset in range(0, size, BLOCK):
-        n = min(BLOCK, size-offset)
+    ear_scene = (start.endswith("-ear") or target.endswith("-ear")
+                 or (abs(a) > 58 and near > .56))
+    # Avoid a second FFT and two more padded regions for a short live reply.
+    chunk = size if BLOCK == 2*RATE and size <= 3*RATE else BLOCK
+    for offset in range(0, size, chunk):
+        n = min(chunk, size-offset)
+        # No neighbouring audio outside a complete short utterance. Keep
+        # enough head/tail for FIR, EQ and early returns. Interior block
+        # boundaries still need the entire detector history.
         pad = ear.PAD if ear_scene else PAD
+        if n == size and room == mix == 0. and size <= 3*RATE:
+            pad = 6 * (RATE//100)
         lo, hi = max(0, offset-pad), min(size, offset+n+pad)
         x = np.pad(read(lo, hi), (pad-offset+lo, offset+n+pad-hi))
         t = np.arange(offset-pad, offset+n+pad)
         p = np.clip((t-delay)/max(1, duration-1), 0., 1.)
         u = p*p*(3.-2.*p)
-        angle = a+(b-a)*u
+        angle = np.full_like(u, a) if a == b else a+(b-a)*u
         # Retreat gently while crossing between ears.
         proximity = near+(dest-near)*u
         if route:
@@ -150,7 +158,7 @@ def _blocks(read, size, voiced_end, start, target, via, seconds, bank, pulse=0.,
             y *= (1. - .22 * close**2 * (3. - 2.*close))[:, None]
         y = y[pad:pad+n]
         # Linked soft ceiling. Don't normalize each block or each ear separately.
-        peak = np.max(abs(y), axis=1)
+        peak = np.maximum(abs(y[:, 0]), abs(y[:, 1]))
         hot = peak > .84
         y[hot] *= ((.84+.14*np.tanh((peak[hot]-.84)/.14))/peak[hot])[:, None]
         yield y
@@ -229,6 +237,7 @@ class Scene:
         self.last_arrival = None
         self.last_quality = None
         self._pending = None
+        self._resume_pose = None
 
     @property
     def motion(self):
@@ -410,7 +419,15 @@ class Scene:
         level = ear.select(self.ear_settings, scene, whispered=whispered, previous=previous)
         settings = ear.EarSettings(level, self.ear_settings.whisper_boost)
         metadata.update(earIntensity=level, earActive=self.position.endswith("-ear") or destination.endswith("-ear"))
-        poses = (_scene_pose(self._situation, self._secret_side), _scene_pose(situation, self._secret_side))
+        start_pose = self._resume_pose or _scene_pose(self._situation, self._secret_side)
+        if self._resume_pose is not None:
+            # A head-on spontaneous gesture would override the interrupted
+            # bearing on frame zero. Give the continuation priority.
+            direction = None
+        self._pending_hold = (self._resume_pose is not None and destination == self.position
+                              and to is None and not placement(request) and not farewell
+                              and not (situation and situation != self._situation))
+        poses = (start_pose, start_pose if self._pending_hold else _scene_pose(situation, self._secret_side))
         y = _render(samples, rate, self.position, destination, route, seconds, self.hrir,
                     pulse, comfort, period, micro, trace, direction, metadata, settings,
                     previous if self.ear_settings.intensity == 'auto' else None, poses, farewell)
@@ -435,13 +452,39 @@ class Scene:
             self.commit()
         return y
 
+    def resume_from(self, path, played_frames):
+        """Start the next reply at the heard pose without committing unheard dialogue.
+
+        path is a rendered candidate's last_path. Count played stereo frames,
+        not samples written to a device queue. Zero keeps the prior state.
+        """
+        if type(played_frames) is not int or not 0 <= played_frames <= round(path["seconds"]*RATE):
+            raise ValueError("Invalid played frame count")
+        if not played_frames:
+            return
+        points = path["points"]
+        t = min((played_frames-1) * 25 / RATE, len(points)-1)
+        i = int(t)
+        a, d = points[i]
+        b, e = points[min(i+1, len(points)-1)]
+        angle = (a + (b-a)*(t-i) + 180.) % 360. - 180.
+        depth = d + (e-d)*(t-i)
+        # Approximate the room mix for interrupted trips to a standing pose.
+        room = min(1., max(0., -depth/.34)) * max(POSES[path["start"]][2], POSES[path["end"]][2])
+        self._resume_pose = (angle, depth, room)
+        self._pending = None
+        if abs(angle) > 5. and abs(angle) < 175.:
+            self.side = "left" if angle < 0. else "right"
+
     def commit(self, target=None):
         """Commit the latest preview, or manually set an explicit position."""
         if target is not None and target not in POSES:
             raise ValueError("Unknown position")
         pinned = True
+        keep_resume = False
         if self._pending and (target is None or self._pending[0] == target):
             pinned = self._pending_pin
+            keep_resume = self._pending_hold
             (_, self._still, self.last_gesture, target, self._visiting, situation,
              self._allow_whisper, self._tone, self.last_arrival, self.last_path, secret, self._repeat, self._context, same) = self._pending
             if situation and not same:
@@ -471,6 +514,8 @@ class Scene:
             self._situation = ""
             self._context = dialogue.Context()
         self._pending = None
+        if not keep_resume:
+            self._resume_pose = None
         # Prepare the next independent approach only after a committed return.
         if self._random_ear and target == "front" and self.position.startswith(("left-", "right-")):
             self._ear_side = choice(("left", "right"))

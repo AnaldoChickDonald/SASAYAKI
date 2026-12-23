@@ -73,6 +73,25 @@ class ProximityTests(unittest.TestCase):
             self.assertLess(abs(a).max(), 55)
         self.assertLess(perform(ASK, WARM)[1].max(), .5)
 
+    def test_invitation_variants_in_both_modes(self):
+        for ask in ("そっちに行ってもいい？", "もうちょっとくっついていい？",
+                    "となりへいっていいかな？", "寄り添っても良いですか？",
+                    "もう少し、近付いていい？"):
+            with self.subTest(ask=ask):
+                _, depth, rows = perform(BED, ask, WARM)
+                self.assertEqual(rows[1]["cue"], "ask")
+                self.assertGreater(depth[-1], .8)
+                self.assertLess(perform(BED, ask, "ちょっと待って。")[1].max(), .4)
+                s = Scene(secret_side="left")
+                for line in (BED, ask, WARM):
+                    s.render(np.zeros(RATE), reply=line)
+                    depth = s.last_path["points"][-1][1]
+                    self.assertTrue(depth > .8 if line == WARM else depth < .4)
+        for text in ("駅のそばに行っていい？", "コンビニに寄っていい？",
+                     "「そっちに行ってもいい？」", "そっちに行ってもいいって言った？",
+                     "明日は仕事に行っていい？", "行っていい？"):
+            self.assertNotEqual(perform(BED, text, WARM)[2][1]["cue"], "ask", text)
+
     def test_live_preview_and_listener(self):
         x = np.zeros(RATE)
         for side, sign in (("left",-1), ("right",1)):

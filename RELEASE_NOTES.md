@@ -1,3 +1,19 @@
+# SASAYAKI v0.13.2 Beta
+
+添い寝とお別れの演出を配布版にも収録しました。「そっちに行ってもいい？」「もうちょっとくっついていい？」など、直前の会話に合う問いかけに対応します。35秒の動画と、位置指定なしの5場面を聴き比べられます。
+
+再生中断に対応するアプリ向けに、Python の InterruptibleCall と HTTP の再生結果通知を追加。耳元では息の混じった小声を左右同じ倍率で穏やかに補います。処理時間を減らすため、短い音声の無音部分と動かない区間の計算を削減しました。
+
+- 初回導入は [README](https://github.com/AnaldoChickDonald/SASAYAKI#readme) から。Python は wheel、Windows は Windows-x64.zip（未署名）、オフライン試聴は Showcase.zip を選んでください。
+- 音声合成エンジンは別途必要です。中継は文単位の WAV に対応します。割り込み検出や再生停止は通話アプリで行います。
+- [動画・試聴](https://analdochickdonald.github.io/SASAYAKI/) ・ [クレジット](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.2-beta/NOTICES.md)
+
+The Python and Windows builds now include the latest dialogue cues. Optional playback acknowledgements retain the heard position during interruptions. A stereo-linked lift helps quiet whispers near the ear. Includes the 35-second comparison and the five interactive scenes. Use headphones at low volume.
+
+### v0.13.2 Beta での計測
+
+Windows 11 の開発機で Irodori-TTS v5 PDD4（speech.cpp、Vulkan、48 kHz）に HTTP 中継を接続し、新規環境にインストールした wheel で確認しました。初回を除いて4種類の短文（1.56〜2.64秒）を各12回、計48回計測。上流の WAV 受信後からステレオ WAV の準備までの追加時間は、中央値35.9 ms、95パーセンタイル53.8 ms、最大58.7 ms。50 ms 以内は40回でした。左右を移動する2.64秒の文では中央値51.4 ms。端末・負荷・台詞によって変わります。音声認識、返答生成、音声合成、通信待ち、デバイスでの再生遅延は含みません。
+
 # SASAYAKI v0.13.1 Beta
 
 台詞だけで動く5場面を追加しました。内緒話の次の一言、耳かき中の反対側への移動、添い寝の距離の持続、お別れのタイミングを調整しました。紹介ページでは同じ位置から原音・会話・台本を切り替えられます。

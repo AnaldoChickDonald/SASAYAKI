@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sasayaki-audio"
-version = "0.13.1b1"
+version = "0.13.2b1"
 description = "Offline binaural speech rendering and WAV conversion"
 readme = "PYPI.md"
 keywords = ["binaural", "spatial-audio", "tts", "asmr", "irodori"]

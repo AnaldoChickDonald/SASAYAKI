@@ -20,7 +20,13 @@ _TOPIC = re.compile(r"天気|予定|仕事|ランチ|買い物|明日何|設定|
 # requires another cue in the same scene. Angles are unsigned, below ear range.
 CLOSE_POSES = {"bed": (20., .25), "ask": (27., .35), "nestle": (46., .85),
                "snug": (51., .91), "resting": (39., .48)}
-_ASK = re.compile(r"(?:寄って|くっついて|近づいて|近寄って|そばに行って)も(?:いい|良い)(?:かな|ですか|かしら)?[？?…。！!]*$")
+# Keep 行って scoped to the listener, and keep optional も out of
+# unrelated phrases such as 買っていい？. Only active in a proximity scene.
+_ASK = re.compile(
+    r"(?:寄って|くっついて|寄り添って|近づいて|近付いて|近寄って|"
+    r"(?:そっち|そちら|そば|隣|となり|近く)(?:に|へ)?(?:行って|いって))"
+    r"も?(?:いい|良い)(?:かなぁ?|ですか|かしら|の)?[？?…。！!]*$"
+)
 _JOIN = re.compile(r"(?:寄るね|寄り添うね|くっつくね|くっつこう|近づくね|そばに行くね)[。…！!]*$")
 _ACCEPT = re.compile(r"^(?:うん[、。…]*)?(?:いいよ|おいで|どうぞ|じゃあ[、。…]*失礼します|あったかいね|暖かいね|温かいね)[。…！!]*$")
 _MORE = re.compile(r"^(?:あと|もう)(?:少し|ちょっと)(?:だけ)?(?:、?近くに)?[。…！!]*$")
@@ -40,7 +46,7 @@ def proximity_phase(text, previous):
         return ""
     if re.fullmatch(r"(?:うん、?)?そのまま(?:で|でいいよ)?[。…！!]*", s):
         return previous
-    if re.search(r"お?店|コンビニ|スーパー|帰りに|立ち寄|寄り道|病院|会社|学校|実家|家に|駅に", s):
+    if re.search(r"お?店|コンビニ|スーパー|帰りに|立ち寄|寄り道|病院|会社|学校|実家|家に|駅に|駅の|交差点|図書館|店の|公園|カフェ|車の|窓の|壁の|机の", s):
         return ""
     if _ASK.search(s):
         return "ask" if previous in ("bed", "ask") else previous

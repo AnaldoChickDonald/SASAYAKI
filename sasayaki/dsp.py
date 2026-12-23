@@ -53,7 +53,7 @@ def _filters(bank):
 
 
 def _gain(db):
-    return 10 ** (db / 20)
+    return np.exp2(db * (np.log2(10.) / 20.))
 
 
 
@@ -158,9 +158,11 @@ def _sectors(x, y, h, angle, offset):
     ascending = angle[-1]>=angle[0]
     axis = angle if ascending else -angle
     # Front crossings use a continuous axis through zero, e.g. -90 to +90.
-    for i in range(int(np.floor(angle.min())), int(np.floor(angle.max()))+2):
-        center = i if ascending else -i
-        first, last = np.searchsorted(axis,[center-1,center+1]) + offset
+    indices = np.arange(int(np.floor(angle.min())), int(np.floor(angle.max()))+2)
+    centers = indices if ascending else -indices
+    starts = np.searchsorted(axis, centers-1) + offset
+    ends = np.searchsorted(axis, centers+1) + offset
+    for i, first, last in zip(indices, starts, ends):
         if first==last:
             continue
         use = slice(first,last)
@@ -179,7 +181,14 @@ def _convolve(x, angle, near, *, bank, standing, route, crest=None, turns=None, 
         h = _passing_filters(bank)
     # Only convolve the contiguous region traversing each one-degree sector.
     y = np.zeros((len(x), 2), dtype='f')
-    if turns is not None:
+    fixed = angle[0] if np.all(angle == angle[0]) else None
+    if fixed is not None and float(fixed).is_integer():
+        # A held pose needs one FIR per ear, no interpolation or adjacent
+        # zero-weight convolution. Keep the symmetric filter's latency.
+        lead = 25 + (h.shape[-1]-128)//2
+        for c in (0, 1):
+            y[:, c] = np.convolve(x, h[-int(fixed)%360, c])[lead:lead+len(x)]
+    elif turns is not None:
         first = 0
         for end in (*turns, len(angle)):
             _sectors(x, y, h, angle[first:end], first)
