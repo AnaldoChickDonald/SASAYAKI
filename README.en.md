@@ -8,6 +8,7 @@ Turn Japanese speech from Irodori or another TTS engine into binaural audio. Dia
 
 ## Get started
 
+- **Muse calls (experimental)** — [Set up muse-talk with SASAYAKI](skills/sasayaki-muse-talk/SKILL.md) for Japanese Irodori voices. iPhone listening tests are pending.
 - **Ask an AI** — [Copy setup instructions](https://analdochickdonald.github.io/SASAYAKI/#setup) for an assistant with access to your PC.
 - **Python and HTTP API** — Run the command below in a Python 3.10+ virtual environment, then [connect your app](GUIDE.en.md).
 - **Windows** — [Download the ZIP](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip), extract it and launch SASAYAKI.exe. [Windows guide](WINDOWS.en.md)

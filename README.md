@@ -8,6 +8,7 @@ Irodori などで合成した日本語の声に、会話や台本に合わせて
 
 ## 使い始める
 
+- **Museで通話する（試験版）**　[muse-talk 連携の導入手順](skills/sasayaki-muse-talk/SKILL.md)を Muse に渡します。日本語の Irodori 音声に対応。iPhone 実機での聴感は検証中です。
 - **AI に頼む**　[導入指示をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)して、PC を操作できる Muse や Codex に貼り付けます。
 - **Python・API**　Python 3.10 以上の仮想環境で下のコマンドを実行し、[接続手順](GUIDE.md)に進みます。
 - **Windows**　[ZIP をダウンロード](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.4-beta/SASAYAKI-0.13.4b1-Windows-x64.zip)して展開し、SASAYAKI.exe を起動します。[起動手順](WINDOWS.md)
