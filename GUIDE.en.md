@@ -46,6 +46,20 @@ Turn a recording or synthesized line into a stereo WAV for headphones. Place a v
 
 [Conversation A](https://analdochickdonald.github.io/SASAYAKI/#conversation-a) · [Conversation B](https://analdochickdonald.github.io/SASAYAKI/#conversation-b) · [Copy setup instructions](https://analdochickdonald.github.io/SASAYAKI/#setup)
 
+## Example settings for three listening styles
+
+Start with everyday chat. Movement controls how often and how far the voice moves on its own. Ear intensity controls how close it sounds once it reaches your ear.
+
+| Setting | Everyday chat | Up-close ASMR | Shy character |
+| --- | --- | --- | --- |
+| Mode | Standard | Emotion | Emotion |
+| Movement | Normal | Active | Subtle |
+| Ear intensity | Auto | Intimate | Auto |
+| Character | Natural | Intimate | Shy |
+| Whisper boost | On | On | On |
+
+For a shy voice that whispers very close, keep the Shy settings and change only ear intensity to Intimate. Apply the values individually. These are examples, not built-in presets.
+
 ## Ear sound
 
 Ear sound defaults to Auto. Gentle approaches and bedtime scenes use Natural, secrets use Zero distance (F), and ear care or explicit whisper cues use Intimate. Transitions are smoothed. Intimate reduces the far ear by up to an additional 2.5 dB. These settings affect only close ear passages. Plain WAV input without dialogue context uses F in Auto.

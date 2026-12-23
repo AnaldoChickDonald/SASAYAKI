@@ -18,6 +18,6 @@ python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/do
 
 音声合成エンジンは別途必要です。手元の WAV ファイルだけでも変換できます。
 
-[利用ガイド](GUIDE.md)　 [対応エンジン](ENGINES.md)　 [最新版](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta)　 [フィードバック](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
+[設定の組み合わせ例](https://analdochickdonald.github.io/SASAYAKI/#settings)　 [利用ガイド](GUIDE.md)　 [対応エンジン](ENGINES.md)　 [最新版](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta)　 [フィードバック](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
 
 コードは [MIT](LICENSE)、KU100 と加工デモは [CC BY-SA 3.0](NOTICES.md) です。
