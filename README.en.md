@@ -30,12 +30,12 @@ Bring your own TTS engine or convert existing WAV files.
 
 **ASMR calls (Muse only, experimental)** — Ask in Japanese for a whisper in your left ear, then ask the speaker to switch sides. You can leave your PC off.
 
+This experimental integration by SASAYAKI adds spatial audio to the Japanese version of [muse-talk](https://github.com/nyosegawa/muse-talk) by 逆瀬川 (nyosegawa).
+
 **[Copy mobile setup instructions](https://analdochickdonald.github.io/SASAYAKI/#muse-talk)** and paste them into Muse. Choose **Standard** (default) to keep the original acting or **Emotion** to ask for a whisper at the ear.
 
 <details>
 <summary>Copy the Standard prompt here</summary>
-
-This setup uses Japanese [muse-talk](https://github.com/nyosegawa/muse-talk).
 
 ```text
 Get the latest main from https://github.com/AnaldoChickDonald/SASAYAKI
