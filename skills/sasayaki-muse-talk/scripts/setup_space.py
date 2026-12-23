@@ -78,8 +78,28 @@ def make_speaker(repo):
         os.environ["OPENBLAS_NUM_THREADS"] = "1"
         from spatial import Reply
         spatial = Reply(args.turn, args.cue)
+        cfg.engine.spatial = spatial
     except Exception:
         spatial = None'''.replace("DEPENDENCIES", repr(str(DEPS))))
+    src = src.replace('            with self.post("/v1/audio/speech", body) as res:', '''
+            director = getattr(self, "spatial", None)
+            previous = body.get("instructions", "")
+            if director is not None:
+                style = director.direct(text, previous)
+                if style:
+                    body["instructions"] = style
+            try:
+                response = self.post("/v1/audio/speech", body)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (400, 422) or body.get("instructions", "") == previous:
+                    raise
+                exc.close()
+                director.rejected()
+                body.pop("instructions", None)
+                if previous:
+                    body["instructions"] = previous
+                response = self.post("/v1/audio/speech", body)
+            with response as res:''')
     src = src.replace("        write_atomic(cfg.out / name, wav_bytes(pcm, rate))", '''        data = wav_bytes(pcm, rate)
         report = {"stereo": False}
         if spatial is not None:
@@ -89,7 +109,7 @@ def make_speaker(repo):
     src = src.replace("    remove_old(cfg)", """    if spatial is not None:
         spatial.save()
     remove_old(cfg)""")
-    require("spatial.convert(" in src and "spatial.save()" in src, "Speaker integration failed")
+    require("director.direct(" in src and "spatial.convert(" in src and "spatial.save()" in src, "Speaker integration failed")
     compile(src, "speak-reply.py", "exec")
     return ("# Modified locally by SASAYAKI. Original: nyosegawa/muse-talk (Apache-2.0).\n"+src).encode()
 
@@ -134,6 +154,7 @@ def main():
     parser.add_argument("action", choices=["install", "restore", "check"])
     parser.add_argument("--space", required=True, type=Path)
     parser.add_argument("--character", choices=CHARACTERS)
+    parser.add_argument("--mode", choices=("Standard", "Emotion"))
     parser.add_argument("--turn", type=int)
     args = parser.parse_args()
     space = args.space.resolve(strict=True)
@@ -172,18 +193,23 @@ def main():
     baseline = original.read_bytes() if original.exists() else current
     require(installed or baseline==current, "Space changed after backup. Check manually.")
     patched = patch(baseline, runtime)
-    require(not installed or current==patched, "Restore before upgrading.")
+    # Repatch from the saved original only after the checksum check above.
     BASE.mkdir(mode=0o700, parents=True, exist_ok=True)
     prepare_deps()
     runtime.mkdir(mode=0o700, exist_ok=True)
     if not original.exists():
         atomic(original, baseline)
-    if args.character or not settings.exists():
-        atomic(settings, json.dumps({"character": args.character or "Natural"}).encode())
+    from sasayaki.gesture import _EAR, _APPROACH, _NORMAL_VOICE
+    atomic(runtime/"hints.json", json.dumps(dict(whisper=_EAR, approach=_APPROACH,
+                                                 normal=_NORMAL_VOICE.pattern)).encode())
+    saved = json.loads(settings.read_bytes()) if settings.exists() else {}
+    saved["character"] = args.character or saved.get("character", "Natural")
+    saved["mode"] = args.mode or saved.get("mode", "Standard")
+    atomic(settings, json.dumps(saved).encode())
     atomic(runtime/"spatial.py", (HERE/"spatial.py").read_bytes())
     atomic(runtime/"speak-reply.py", speaker)
     atomic(stamp, digest(patched).encode())
-    if not installed:
+    if current != patched:
         atomic(talk, patched)
     print("SASAYAKI stereo test OK. Rebuild the space.", runtime/"speak-reply.py")
 
