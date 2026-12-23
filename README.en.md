@@ -54,4 +54,6 @@ Calls on iPhone are untested. [Integration and testing guide](https://github.com
 
 [Example settings](https://analdochickdonald.github.io/SASAYAKI/#settings) · [User guide](GUIDE.en.md) · [Engines](ENGINES.md) · [Release](https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.5-beta) · [Feedback](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new/choose)
 
+**Developed by** アナルド・チクドナルド
+
 [MIT code](LICENSE) · [CC BY-SA 3.0 KU100 data and processed demos](NOTICES.md)
