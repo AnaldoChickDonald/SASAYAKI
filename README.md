@@ -1,4 +1,4 @@
-# SASAYAKI　v0.13.2 Beta
+# SASAYAKI　v0.13.3 Beta
 
 [![SASAYAKI　「囁いて」で、声が耳元へ。会話と台本から、耳元の動きを自動演出。](cover.png)](https://analdochickdonald.github.io/SASAYAKI/)
 
@@ -8,10 +8,12 @@ SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離�
 
 **[🎧 35秒の動画と5場面を聴く](https://analdochickdonald.github.io/SASAYAKI/)**　·　[会話アプリへの導入を AI に頼む](#ai-に導入をお願いする)　·　[English](README.en.md)
 
+[会話デモ A　内緒の話](https://analdochickdonald.github.io/SASAYAKI/#conversation-a)　[会話デモ B　おやすみ、もう一回。](https://analdochickdonald.github.io/SASAYAKI/#conversation-b)　[AIへの導入指示をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)
+
 ## まず試す
 
 - [35秒の動画と5場面をブラウザーで聴く](https://analdochickdonald.github.io/SASAYAKI/)
-- [Windows 版を入手する](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/SASAYAKI-0.13.2b1-Windows-x64.zip) ・ [起動手順](WINDOWS.md)
+- [Windows 版を入手する](https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/SASAYAKI-0.13.3b1-Windows-x64.zip) ・ [起動手順](WINDOWS.md)
 - [聴いた感想を送る](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=feedback.yml) ・ [不具合を報告する](https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=problem.yml)（公開されるため、個人情報、会話、音声は含めないでください）
 
 ## Python ライブラリと API で始める
@@ -19,7 +21,7 @@ SASAYAKI は、日本語の会話や台本に合わせて声の位置と距離�
 GitHub の Beta 版を Python 3.10 以上の仮想環境に導入します。
 
 ```sh
-python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
+python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/sasayaki_audio-0.13.3b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
 ```
 
 ### Python から使う
@@ -186,7 +188,7 @@ scene = Scene(ear_settings=ears)
 convert_wav("voice.wav", "out.wav", to="left-ear", ear_settings=ears)
 ```
 
-## 台本から自動演出（0.13.2 Beta）
+## 台本から自動演出（0.13.3 Beta）
 
 **耳元のゼロ距離演出** は台本・WAV 変換・会話の中継で自動的に働きます。左右の耳元まで近づいたときだけ、さらに近くに感じるように定位を調整し、小さな囁きが続く箇所を左右同じ倍率で最大 6 dB 持ち上げます。大きな声や突発音の前後は補正を抑え、離れると滑らかに解除します。正面のキスや横に立った位置は対象外です。音量と周波数成分から推定するため、小さな環境音も一緒に大きくなることがあります。
 
@@ -301,7 +303,7 @@ ZIP を展開し、[demo/voices/index.html](demo/voices/index.html) をブラウ
 
 ## Windows でかんたんに始める
 
-Windows x64 用の **SASAYAKI-0.13.2b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
+Windows x64 用の **SASAYAKI-0.13.3b1-Windows-x64.zip** を入手済みの方は、すべて展開して **SASAYAKI.exe** を開きます。Python やコマンド操作は不要です。GitHub のソース ZIP には実行ファイルは含まれません。
 
 1. 同じ PC で Irodori を起動します。SASAYAKI の上の欄が今の音声合成先と同じか確認し、「診断して開始」を押します。迷ったら Standard と「標準」で始めます。
 2. 「URL をコピー」で会話アプリの音声合成先に貼り付けます。対応する設定ファイルなら「設定 JSON で連携」も選べます。

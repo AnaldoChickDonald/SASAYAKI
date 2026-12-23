@@ -51,3 +51,7 @@ Code, documentation, player and source.wav are MIT licensed. Runtime dependencie
 SASAYAKI-0131.mp4 © 2026 SASAYAKI contributors. Original animated position display, Japanese captions and AAC encoding of demo/tour.wav. The video is under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). KU100 HRIR by Johannes M. Arend, TH Köln, converted and processed as above. [Synthetic voice credits](demo/voices/README.md). The original cover.png is MIT licensed.
 
 The 35-second demo/showcase.mp4 and its poster demo/showcase.jpg © 2026 SASAYAKI contributors are licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). New synthetic takes using the demo's Irodori-TTS-v5-Small-PDD-4step speaker, binaural rendering with KU100 HRIR © Johannes M. Arend, TH Köln (source above), loudness matching, phrase gain adjustments, fades, Japanese subtitles and position animation. No voice model or reference recordings are distributed.
+
+## Conversation videos A and B
+
+The two conversation videos in demo/ use original synthetic dialogue generated with Irodori-TTS-v5-Small-PDD-4step, spatialized with the KU100 responses credited above. Stereo gain was adjusted for listening. Video, mix and captions © SASAYAKI contributors, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

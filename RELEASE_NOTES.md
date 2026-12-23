@@ -1,3 +1,14 @@
+# SASAYAKI v0.13.3 Beta
+
+[会話デモ A で内緒話を聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-a)　[会話デモ B で囁きを聴く](https://analdochickdonald.github.io/SASAYAKI/#conversation-b)　[AIへの導入指示をコピー](https://analdochickdonald.github.io/SASAYAKI/#setup)
+
+- 「小さな声で囁いて」「おやすみって囁いて」などに対応。聞き手の指示を渡せる連携で使えます。
+- 内緒話の直後に短い打ち明け話が続くときは同じ耳に留まります。Emotion では「もう一回」で直前の囁きも引き継ぎます。
+- [導入方法](https://github.com/AnaldoChickDonald/SASAYAKI#readme)。Python は wheel、Windows は Windows-x64.zip（未署名）、オフライン試聴は Showcase.zip を選んでください。音声合成エンジンは別途必要です。
+- 会話デモは収録済みの合成音声です。聞き手は字幕のみ。囁きの音量は試聴用に調整しています。[クレジット](https://github.com/AnaldoChickDonald/SASAYAKI/blob/v0.13.3-beta/NOTICES.md)
+
+Japanese whisper requests now accept more phrasing. A brief disclosure can stay at the same ear, and Emotion can repeat a whispered delivery. The listening page includes two conversation videos and bilingual setup prompts. Start at low volume with headphones.
+
 # SASAYAKI v0.13.2 Beta
 
 添い寝とお別れの演出を配布版にも収録しました。「そっちに行ってもいい？」「もうちょっとくっついていい？」など、直前の会話に合う問いかけに対応します。35秒の動画と、位置指定なしの5場面を聴き比べられます。

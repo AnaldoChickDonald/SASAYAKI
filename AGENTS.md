@@ -57,14 +57,14 @@ Muse など、対象 PC のコマンドと会話アプリの設定を操作で�
 
    ```powershell
    python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
+   .\.venv\Scripts\python.exe -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/sasayaki_audio-0.13.3b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
    ```
 
    macOS / Linux
 
    ```sh
    python3 -m venv .venv
-   .venv/bin/python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.2-beta/sasayaki_audio-0.13.2b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
+   .venv/bin/python -m pip install "https://github.com/AnaldoChickDonald/SASAYAKI/releases/download/v0.13.3-beta/sasayaki_audio-0.13.3b1-py3-none-any.whl#sha256=797d27d670cb3d244efcec01bed0e87b79814d56ec6d6bf4c3dc0b1846f4a5c7"
    ```
 
 2. 以下のコマンドは仮想環境を有効にした場合の例です。未有効の場合、Windows は `.\.venv\Scripts\sasayaki-serve.exe` と `.\.venv\Scripts\sasayaki-mode.exe`、macOS / Linux は `.venv/bin/` 内の同名コマンドを使います。8080 を実際の合成先ポートに置き換え、指定されたモードの行だけを起動します。中継は継続して動かし、確認は別の端末から行います。

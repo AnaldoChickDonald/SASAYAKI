@@ -118,19 +118,38 @@ header{padding-bottom:15px}
 .about{font-size:14px;color:var(--mute);margin:0 0 24px;overflow-wrap:anywhere}
 .about summary{cursor:pointer;color:var(--pink)}
 @media(max-width:650px){.feature{padding:10px}.feature .cap{font-size:12px;margin-bottom:7px}.entry{font-size:14px;gap:13px}.entry .cta{padding:9px 14px}.about{margin:6px 0 16px}.specs{margin-bottom:0}header{gap:12px}}
+#setup{padding:clamp(18px,4vw,40px);border:1px solid var(--rule);border-radius:24px;background:#fff8f6;margin:22px 0 36px}
+#setup h2{margin:8px 0 12px}#setup p{color:var(--mute);font-size:15px}
+.setupActions{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.setupActions article{padding:20px;background:white;border:1px solid var(--rule);border-radius:18px;display:flex;flex-direction:column;align-items:flex-start}
+.setupActions h3{font-size:22px;margin:0}.setupActions p{flex:1;margin:5px 0 16px}
+#setup button{font-size:14px;border-radius:32px;border:1px solid #dfc0c1;padding:9px 17px}
+#setup button:hover{border-color:var(--pink);box-shadow:0 2px 5px #43152914}
+#targetMode{font:inherit;border-radius:8px;background:#fffaf6;color:var(--ink);border:1px solid var(--rule);padding:7px}#setup .ops{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#setup summary{cursor:pointer;color:var(--pink);margin:8px 0}
+#setup textarea{display:block;width:100%;font-size:14px;line-height:1.7;font-family:inherit;color:var(--ink);border:1px solid var(--rule);border-radius:12px;padding:14px;resize:vertical}
+#setup #copyState{margin-top:16px;color:var(--pink);font-weight:600}
+@media(max-width:650px){.setupActions{grid-template-columns:minmax(0,1fr);gap:10px}.setupActions article{padding:14px}#setup button{padding:9px 13px}#setup .ops button{font-size:13px}}
+.dialogues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.dialogues article{display:flex;flex-direction:column;scroll-margin-top:20px}
+.dialogues h3{margin:8px 0;font-size:clamp(18px,2vw,24px)}
+.dialogues p{margin:0 0 16px;color:var(--mute)}
+.dialogues video{width:100%;aspect-ratio:4/3;border-radius:16px;background:#17141e;margin-top:auto}
+@media(max-width:760px){.dialogues{grid-template-columns:minmax(0,1fr)}}
 </style></head>
 <body><main>
 <nav><div class="brand"><svg viewBox="0 0 42 36" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M3 14v8M10 8v20M17 3v30M24 11v14M31 6v24M38 14v8"/></svg>SASAYAKI</div>
 <div class="row"><a class="guide" href="#uses"><span class="ja">使い方</span><span class="en">How it works</span></a><a href="#speed"><span class="ja">処理時間</span><span class="en">Timings</span></a><button id="lang">English</button></div></nav>
 <header>
 <div class="copy">
-<a href="https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.2-beta" class="tag">SASAYAKI　/　v0.13.2 Beta</a>
+<a href="https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta" class="tag">SASAYAKI　/　v0.13.3 Beta</a>
 <h1><span class="ja">「囁いて」で、<em>声が耳元へ。</em></span><span class="en">A voice that<br><em>moves closer.</em></span></h1>
 <p class="ja">「内緒だよ」で耳元へ。<br>「反対側も」で、もう片方の耳へ。</p>
 <p class="en">A secret draws the voice close. “The other side, too” brings it around to your other ear.</p>
 <p class="ja intro">Irodori などで合成した日本語の声に、台詞の流れに合わせて距離と方向をつけます。</p>
 <p class="en intro">Bring Japanese TTS to life with binaural movement guided by dialogue. Works with Irodori and other voice engines.</p>
 <div class="entry"><a class="cta" href="https://github.com/AnaldoChickDonald/SASAYAKI#readme"><span class="ja">GitHub で導入する</span><span class="en">Get started on GitHub</span> ↗</a>
+<a href="#setup"><span class="ja">AIに導入を頼む ↓</span><span class="en">Ask an AI ↓</span></a>
 <a href="#scenes"><span class="ja">5場面を試聴 ↓</span><span class="en">Try five scenes ↓</span></a></div>
 <div class="specs"><span>KU100</span><span class="ja">音響処理はPCのCPUだけ</span><span class="en">CPU audio processing</span><span class="ja">LLM不要</span><span class="en">No LLM required</span></div>
 </div>
@@ -211,6 +230,37 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 <div class="switch"><button><span class="ja">原音</span><span class="en">Dry</span></button><button><span class="ja">① 自動</span><span class="en">① Auto</span></button><button><span class="ja">② 指示</span><span class="en">② Direct</span></button><button><span class="ja">③ 台本</span><span class="en">③ Script</span></button></div>
 <p id="hint" aria-live="polite"></p>
 </div></section>
+<section id="conversations">
+<h2><span class="ja">会話で聴く、声の動き</span><span class="en">Hear the voice move in conversation</span></h2>
+<div class="dialogues">
+<article id="conversation-a"><h3><a href="#conversation-a"><span class="ja">A　内緒の話</span><span class="en">A　A secret</span></a></h3>
+<p class="ja">位置指定なし。「内緒だよ」のあとも、秘密を打ち明けるまで左耳のそばに。</p><p class="en">No position cues. The voice stays by the left ear until the secret is out.</p>
+<video controls playsinline preload="none" poster="demo/conversation-a.jpg" src="demo/conversation-a.mp4" aria-label="内緒の話 24秒 / A secret, 24 seconds"></video></article>
+<article id="conversation-b"><h3><a href="#conversation-b"><span class="ja">B　おやすみ、もう一回。</span><span class="en">B　Say good night again</span></a></h3>
+<p class="ja">「もう一回」で右耳にもう一度。「反対の耳で」と頼むと、左耳へ。</p><p class="en">“Again” keeps the whisper on the right. “The other ear” takes it to the left.</p>
+<video controls playsinline preload="none" poster="demo/conversation-b.jpg" src="demo/conversation-b.mp4" aria-label="おやすみ、もう一回 29秒 / Say good night again, 29 seconds"></video></article>
+</div>
+<p class="note"><span class="ja">イヤホン推奨。聞き手は字幕のみ。定位図は実際の処理結果です。Irodoriの合成音声を使用し、囁きの音量を試聴用に調整しました。</span><span class="en">Use headphones. Japanese dialogue with a caption-only listener. The map follows the rendered path. Irodori whisper levels were adjusted for the demo.</span> <a href="NOTICES.md">Credits</a></p>
+</section>
+<section id="setup" aria-labelledby="setup-title">
+<div class="tag">SETUP　/　AI</div>
+<h2 id="setup-title"><span class="ja">AIに導入を頼む</span><span class="en">Ask your AI to set it up.</span></h2>
+<p class="ja">依頼文をコピーして、PCの設定を操作できる Muse や Codex に貼り付けてください。コピーだけでは設定は変わりません。</p>
+<p class="en">Paste the instructions into an agent with access to your PC. Copying does not change your settings.</p>
+<div class="setupActions">
+<article><h3>Standard</h3><p class="ja">今の演技指示を保ち、声の位置と距離を自動で調整。迷ったらこちら。</p><p class="en">Keep the existing acting directions and add spatial movement.</p>
+<button class="cta" data-task="Standard"><span class="ja">Standard の導入文をコピー</span><span class="en">Copy Standard setup</span></button></article>
+<article><h3>Emotion</h3><p class="ja">位置と距離に加え、演技指示が空のとき、対応する音声合成に囁きや感情表現を依頼。</p><p class="en">Also suggest whispering and emotion when the engine accepts instructions and none were supplied.</p>
+<button class="cta" data-task="Emotion"><span class="ja">Emotion の導入文をコピー</span><span class="en">Copy Emotion setup</span></button></article>
+</div>
+<p class="ja">導入後の依頼文をコピー</p><div class="ops"><button data-task="check"><span class="ja">動作診断</span><span class="en">Check setup</span></button>
+<button data-task="switch"><span class="ja">モード変更</span><span class="en">Switch mode</span></button>
+<select id="targetMode" aria-label="変更先 / Target mode"><option>Emotion</option><option>Standard</option></select>
+<button data-task="restore"><span class="ja">元に戻す</span><span class="en">Restore</span></button>
+<span class="en">· copy instructions</span></div>
+<p id="copyState" role="status" aria-live="polite"></p>
+<details id="copyDetails"><summary><span class="ja">依頼文の確認・手動コピー</span><span class="en">Review or copy manually</span></summary>
+<textarea readonly id="promptText" rows="8" aria-label="依頼文 / Instructions"></textarea></details></section>
 <section id="uses">
 <div class="tag">HOW IT WORKS</div>
 <h2><span class="ja">同じ声、同じ台詞。変わるのは動き。</span><span class="en">One voice. Three ways to direct it.</span></h2>
@@ -250,8 +300,8 @@ Irodori-TTS-v5-Small-PDD-4step · KU100 HRIR © Johannes M. Arend, TH Köln · V
 <p class="en">GitHub issues are public. Please omit personal data, conversations and audio.</p>
 <div class="entry"><a class="cta" href="https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=feedback.yml"><span class="ja">感想を送る</span><span class="en">Share feedback</span> ↗</a>
 <a href="https://github.com/AnaldoChickDonald/SASAYAKI/issues/new?template=problem.yml"><span class="ja">不具合を報告</span><span class="en">Report a bug</span></a>
-<a href="https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.2-beta"><span class="ja">ダウンロード</span><span class="en">Download</span></a></div></section>
-<footer><span>Windows x64　·　Python 3.10+</span><div class="row"><a class="ja" href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/README.md">README</a><a class="en" href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/README.en.md">README</a><a class="ja" href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/WINDOWS.md">Windows</a><a class="en" href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/WINDOWS.en.md">Windows</a><a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/ENGINES.md">Engines</a><a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/demo/voices/README.md">Audio · CC BY-SA 3.0</a><a href="https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/NOTICES.md">Licenses</a></div></footer>
+<a href="https://github.com/AnaldoChickDonald/SASAYAKI/releases/tag/v0.13.3-beta"><span class="ja">ダウンロード</span><span class="en">Download</span></a></div></section>
+<footer><span>Windows x64　·　Python 3.10+</span><div class="row"><a class="ja" href="README.md">README</a><a class="en" href="README.en.md">README</a><a class="ja" href="WINDOWS.md">Windows</a><a class="en" href="WINDOWS.en.md">Windows</a><a href="ENGINES.md">Engines</a><a href="demo/voices/README.md">Audio · CC BY-SA 3.0</a><a href="NOTICES.md">Licenses</a></div></footer>
 </main>
 <script src="demo/scenes/scene-data.js?v=0132"></script>
 <script>
@@ -304,7 +354,7 @@ function update(){
  paint()
 }
 function start(){
- movie.pause();tour.pause();
+ stopConversation();movie.pause();tour.pause();
  const key=++revision;
  clips[selected].play().then(()=>{if(key===revision)paint()}).catch(()=>{
   if(key===revision){paint();$('hint').textContent=en?'Extract the complete ZIP and reopen index.html.':'ZIPをすべて展開してから index.html を開いてください。'}
@@ -336,13 +386,13 @@ const earButtons=Array.from(document.querySelectorAll('[data-ear]'));
 const ears=earButtons.map((b,i)=>{
  const a=new Audio('demo/ear/'+b.dataset.ear+'.wav');
  a.controls=true;a.preload='metadata';a.hidden=i!==1;a.volume=.55;
- a.onplay=()=>{movie.pause();tour.pause();clips.forEach(c=>c.pause())};
+ a.onplay=()=>{stopConversation();movie.pause();tour.pause();clips.forEach(c=>c.pause())};
  $('earplayers').append(a);
  return a;
 });
 let activeEar=1;
 function listenEar(i,jump=false){
- movie.pause();tour.pause();
+ stopConversation();movie.pause();tour.pause();
  const prev=ears[activeEar],next=ears[i],play=jump||!prev.paused;
  const t=jump?3.1:prev.ended?0:prev.currentTime;
  prev.pause();prev.hidden=true;activeEar=i;
@@ -439,6 +489,13 @@ function describeScene(){
  drawScene();
 }
 const movie=$('showcase');
+const conversations=[...document.querySelectorAll('.dialogues video')];
+for(const video of conversations){
+ video.volume=.55;
+ video.onplay=()=>{movie.pause();tour.pause();pausePlayers();conversations.forEach(v=>{if(v!==video)v.pause()})};
+}
+function stopConversation(){conversations.forEach(v=>v.pause())}
+
 document.querySelectorAll('[data-at]').forEach(button=>button.onclick=()=>{
  movie.currentTime=Number(button.dataset.at);
  movie.play().catch(()=>movie.focus());
@@ -448,10 +505,10 @@ function pausePlayers(){
  ++epoch;
  [...clips,...ears,...bank.values()].forEach(a=>a.pause());
 }
-tour.onplay=()=>{movie.pause();pausePlayers()};
-movie.onplay=()=>{tour.pause();pausePlayers()};
+tour.onplay=()=>{stopConversation();movie.pause();pausePlayers()};
+movie.onplay=()=>{stopConversation();tour.pause();pausePlayers()};
 function startScene(){
- movie.pause();tour.pause();
+ stopConversation();movie.pause();tour.pause();
  const id=++epoch;
  clips.concat(ears).forEach(a=>a.pause());
  voice.play().then(()=>{if(id===epoch)drawScene()}).catch(()=>{
@@ -486,4 +543,42 @@ $('highlight').onclick=()=>{voice.currentTime=highlights[chapter];startScene()};
 $('lang').addEventListener('click',describeScene);
 clips.concat(ears).forEach(a=>a.addEventListener('play',()=>{++epoch;if(voice)voice.pause()}));
 changeScene(chapter,mix);
+
+const setupPrompt = (task) => {
+ const target=$('targetMode').value;
+ const lead='https://github.com/AnaldoChickDonald/SASAYAKI/blob/main/AGENTS.md\n';
+ if(en){
+  const action={check:'Diagnose SASAYAKI without changing settings. Check the relay, upstream, current mode and stereo WAV output in a separate test session.',
+   switch:'Switch the existing SASAYAKI relay to '+target+' only. Keep other settings and verify the result and restart behavior.',
+   restore:'Restore only the original speech endpoint from the saved settings. If unknown, ask before changing anything. Verify it before stopping only the dedicated relay. Keep all files.'};
+  return lead+'Read the setup guide. '+(action[task]||'Set up SASAYAKI '+task+' for my conversation app, motion normal, ear intensity auto. Check local WAV compatibility first. Save the original speech endpoint, avoid duplicate relays, and test a separate dummy phrase for 48 kHz stereo before switching only the TTS endpoint. Verify and explain how to revert. If incompatible, keep existing settings.')+' Preserve the model, voice, identity, memory and chat endpoint. Do not send my recordings, chat history or credentials.';
+ }
+ const action={check:'SASAYAKI の設定は変更せず、中継・合成先・現在のモードを診断し、別セッションの短い例文で48 kHzステレオWAVの出力を確認してください。',
+ switch:'導入済みの SASAYAKI を '+target+' に切り替えてください。他の設定は保ち、切替結果と再起動後の状態を確認してください。',
+ restore:'保存済みの元の音声合成先だけを復元してください。記録がなければ推測で変更せず確認してください。元の合成先の動作確認後、対象アプリ専用の中継だけを停止してください。ファイルは削除しないでください。'};
+ return lead+'上記の導入ガイドを読み、'+(action[task]||'会話アプリに SASAYAKI '+task+' を導入してください。動きは標準、耳元の強さは自動。ローカルのWAV互換性と既存の中継を確認し、元の音声合成先と起動設定を保存してください。別セッションで「みんなには内緒だよ。」を合成し、48 kHzステレオ出力を確認してから音声合成先だけを変更してください。割り込み対応の可否、動作確認の結果と戻し方も教えてください。非対応なら元の設定を維持してください。')+'人格・記憶・声のモデル・会話生成先はそのままにしてください。個人の音声・会話履歴・認証情報は外部に送らないでください。';
+};
+let setupTask='Standard', copySeq=0;
+function previewSetup(){
+ ++copySeq;
+ $('promptText').value=setupPrompt(setupTask);
+ $('copyState').textContent='';
+}
+$('targetMode').onchange=()=>{setupTask='switch';previewSetup()};
+$('lang').addEventListener('click',previewSetup);
+previewSetup();
+document.querySelectorAll('[data-task]').forEach(b=>b.onclick=async()=>{
+ setupTask=b.dataset.task;
+ previewSetup();
+ const seq=copySeq, field=$('promptText'),status=$('copyState');
+
+ try{
+  await navigator.clipboard.writeText(field.value);
+  if(seq===copySeq) status.textContent=en?'Copied. Paste into your AI chat.':'コピーしました。AIのチャットに貼り付けてください。';
+ }catch{
+  if(seq!==copySeq)return;
+  $('copyDetails').open=true;field.focus();field.select();
+  status.textContent=en?'Please copy the selected instructions manually.':'自動コピーが使えません。選択中の依頼文を手動でコピーしてください。';
+ }
+});
 </script></body></html>
